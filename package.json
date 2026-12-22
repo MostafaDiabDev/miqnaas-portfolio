@@ -8,6 +8,12 @@
     "wing": "python3 tools/build_wing.py",
     "preview": "npm run build && npx --yes serve dist"
   },
-  "dependencies": {"three": "0.160.0"},
-  "devDependencies": {"esbuild": "^0.25.0", "sharp": "^0.34.0"}
+  "dependencies": {
+    "@supabase/supabase-js": "^2.121.0",
+    "three": "0.160.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0",
+    "sharp": "^0.34.0"
+  }
 }

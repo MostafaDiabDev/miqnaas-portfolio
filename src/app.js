@@ -1,3 +1,5 @@
+import {supabaseKey, supabaseUrl} from './config.js'
+
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)]
 const reduced = matchMedia('(prefers-reduced-motion:reduce)').matches
 
@@ -57,6 +59,15 @@ options.forEach((b, i) => { b.onclick = () => choose(i) })
 
 const setting = name => $(`meta[name="enquiry-${name}"]`)?.content.trim() || ''
 const endpoint = setting('endpoint'), email = setting('email')
+const database = Boolean(supabaseUrl && supabaseKey)
+
+// The dashboard's database comes first; the form service is only used until it is connected.
+function deliver(data) {
+  const post = (url, headers, body) => fetch(url, {method: 'POST', headers: {'Content-Type': 'application/json', Accept: 'application/json', ...headers}, body: JSON.stringify(body), signal: AbortSignal.timeout(15000)})
+  if (!database) return post(endpoint, {}, data)
+  return post(supabaseUrl.replace(/\/$/, '') + '/rest/v1/rpc/send_message', {apikey: supabaseKey},
+    {sender_name: data.name, sender_email: data.email, project_goal: data.goal, body: data.message, trap: data._gotcha})
+}
 
 function finished(title, text) {
   show(`<h2>${title}</h2><p>${text}</p><button type="button" class="pill">العودة للموقع</button>`)
@@ -69,7 +80,7 @@ function mailto(data) {
   return `mailto:${email}?subject=${encodeURIComponent('طلب مشروع: ' + data.goal)}&body=${encodeURIComponent(body)}`
 }
 function brief() {
-  const demo = !endpoint && !email
+  const demo = !database && !endpoint && !email
   show(`<h2>${goals[selected].plan}</h2><form>${demo ? '<p>تجربة فقط، لن يتم إرسال أو حفظ البيانات.</p>' : ''}
 <label>الاسم<input required name="name" autocomplete="name" maxlength="120"></label>
 <label>البريد الإلكتروني<input required type="email" name="email" autocomplete="email" dir="ltr" maxlength="200"></label>
@@ -83,15 +94,15 @@ function brief() {
     const data = {...Object.fromEntries(new FormData(form)), goal: goals[selected].name}
     data._subject = `طلب مشروع: ${data.goal}`
     if (demo) return finished('اكتملت تجربة الطلب', `${data.goal} — لم تُرسل أي بيانات.`)
-    if (!endpoint) {
+    if (!database && !endpoint) {
       location.href = mailto(data)
       return finished('أكمل الإرسال من بريدك', 'جهّزنا لك رسالة في تطبيق البريد. اضغط إرسال هناك ليصلنا طلبك.')
     }
     button.disabled = true; status.hidden = true
     try {
-      const response = await fetch(endpoint, {method: 'POST', headers: {'Content-Type': 'application/json', Accept: 'application/json'}, body: JSON.stringify(data), signal: AbortSignal.timeout(15000)})
+      const response = await deliver(data)
       const reply = await response.json().catch(() => ({}))
-      const invalid = reply.errors?.some(x => x.field === 'email')
+      const invalid = reply.message === 'invalid_email' || reply.errors?.some(x => x.field === 'email')
       if (invalid) {
         status.textContent = 'تحقّق من البريد الإلكتروني وحاول مرة أخرى.'
         status.hidden = false; button.disabled = false

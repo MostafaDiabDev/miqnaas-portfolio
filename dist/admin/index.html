@@ -1,0 +1,42 @@
+<!doctype html>
+<html dir="rtl" lang="ar">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; connect-src https://*.supabase.co; form-action 'none'; base-uri 'none'">
+<meta name="theme-color" content="#090909">
+<title>رسائل مقناص</title>
+<link rel="icon" type="image/png" href="../icon.png">
+<link rel="stylesheet" href="admin.css">
+<script type="module" src="admin.js"></script>
+</head>
+<body>
+<main id="login" hidden>
+<p class="logo">miqnaas.</p>
+<h1>لوحة الرسائل</h1>
+<form>
+<label>البريد الإلكتروني<input required type="email" name="email" autocomplete="username" dir="ltr"></label>
+<label>كلمة المرور<input required type="password" name="password" autocomplete="current-password" dir="ltr"></label>
+<p class="error" role="alert"></p>
+<button class="primary">تسجيل الدخول</button>
+</form>
+</main>
+
+<main id="notice" hidden><p class="logo">miqnaas.</p><p class="text" role="alert"></p><button type="button" class="quiet" data-logout hidden>تسجيل الخروج</button></main>
+
+<main id="inbox" hidden>
+<header><a class="logo" href="../" aria-label="miqnaas. الموقع">miqnaas.</a><h1>الرسائل <span id="count" hidden></span></h1><button type="button" class="quiet" data-logout>تسجيل الخروج</button></header>
+<div class="tools">
+<div class="tabs" role="group" aria-label="تصفية الرسائل"><button type="button" data-status="" aria-pressed="true">الكل</button><button type="button" data-status="new" aria-pressed="false">جديدة</button><button type="button" data-status="read" aria-pressed="false">مقروءة</button><button type="button" data-status="archived" aria-pressed="false">مؤرشفة</button></div>
+<input type="search" id="search" placeholder="ابحث بالاسم أو البريد أو النص" aria-label="بحث في الرسائل">
+</div>
+<p class="error" id="problem" role="alert"></p>
+<div class="panes">
+<section aria-label="قائمة الرسائل"><ul id="list"></ul><p id="empty" hidden></p><button type="button" id="more" class="quiet" hidden>تحميل المزيد</button></section>
+<article id="detail" aria-live="polite"><p class="hint">اختر رسالة لقراءتها.</p></article>
+</div>
+</main>
+</body>
+</html>

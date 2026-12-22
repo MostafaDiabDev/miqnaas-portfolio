@@ -19,4 +19,16 @@ Decisions
 - `?performance` in the URL adds a button that measures real frame rate on the device in hand.
 - Pushing to `main` publishes to GitHub Pages (`.github/workflows/deploy.yml`).
 - `og:url` and `og:image` in `src/index.html` hold the public address; change them if you add a custom domain.
-- Enquiries go to Formspree form `mrpkogqj`. To change it, set `enquiry-endpoint` (a form service that emails you) or `enquiry-email` (opens the visitor's mail app) at the top of `src/index.html`, then build. With both empty the form is a demo and sends nothing.
+- Enquiries: once `src/config.js` is filled in they go to Supabase and the dashboard. Until then they go to the Formspree form set in `src/index.html`.
+
+## Messages dashboard
+
+`/admin/` is a private inbox for messages sent from the website: read, search, archive, delete, reply by email.
+
+1. Create a project at https://supabase.com.
+2. SQL Editor: run `supabase/1-setup.sql`.
+3. Authentication -> Users -> Add user: your email and a strong password. Also turn off new sign-ups in the Authentication settings.
+4. SQL Editor: put that email in `supabase/2-add-admin.sql` and run it.
+5. Put the project URL and the publishable (or anon) key in `src/config.js` and push. Never use the secret or service_role key.
+
+Visitors can only add a message through `send_message`, which checks it and limits repeats (5 an hour per email, 100 an hour in total). Only users in `private.admins` can read anything.
