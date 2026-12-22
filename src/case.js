@@ -1,3 +1,5 @@
+import {lang, t} from './i18n.js'
+
 // Case pages. They describe what is visible in each concept: no clients, no results.
 // crops: [label, x%, y%] = the point of the image to magnify.
 export const cases = [
@@ -28,12 +30,12 @@ export function casePage(project, i, next) {
   const c = cases[i]
   return `<div class="case-hero"><img src="${project.image}" alt="" width="1536" height="1024"><div><small>0${i + 1} / CONCEPT</small><h2>${project.title}</h2></div></div>
 <div class="case-body">
-<ul class="chips rise">${c.scope.map(s => `<li>${s}</li>`).join('')}</ul>
-<p class="lead rise">${c.lead}</p>
-<div class="case-text rise"><p>${project.text}</p><p>${c.body}</p></div>
-<div class="crops">${c.crops.map(([label, x, y]) => `<figure class="rise"><div role="img" aria-label="${label}" style="background-image:url(${project.image});background-position:${x}% ${y}%"></div><figcaption>${label}</figcaption></figure>`).join('')}</div>
-<ul class="swatches rise" aria-label="ألوان المشروع">${c.colours.map(x => `<li style="background:${x}"><span>${x}</span></li>`).join('')}</ul>
-<p class="fine rise">نموذج تصوّري من تصميم مقناص.</p>
-<div class="case-end rise"><button type="button" class="pill" data-similar>ابدأ مشروعًا مشابهًا <i aria-hidden="true">←</i></button><button type="button" class="next" data-next><span>المشروع التالي</span>${next.title}</button></div>
+<ul class="chips rise">${c.scope.map(s => `<li>${t(s)}</li>`).join('')}</ul>
+<p class="lead rise">${t(c.lead)}</p>
+<div class="case-text rise"><p>${project.text}</p><p>${t(c.body)}</p></div>
+<div class="crops">${c.crops.map(([label, x, y]) => `<figure class="rise"><div role="img" aria-label="${t(label)}" style="background-image:url(${project.image});background-position:${x}% ${y}%"></div><figcaption>${t(label)}</figcaption></figure>`).join('')}</div>
+<ul class="swatches rise" aria-label="${t('ألوان المشروع')}">${c.colours.map(x => `<li style="background:${x}"><span>${x}</span></li>`).join('')}</ul>
+<p class="fine rise">${t('نموذج تصوّري من تصميم مقناص.')}</p>
+<div class="case-end rise"><button type="button" class="pill" data-similar>${t('ابدأ مشروعًا مشابهًا')} <i aria-hidden="true">${lang === 'en' ? '→' : '←'}</i></button><button type="button" class="next" data-next><span>${t('المشروع التالي')}</span>${next.title}</button></div>
 </div>`
 }

@@ -6,6 +6,7 @@
     "build": "node tools/build.mjs",
     "media": "node tools/build_media.mjs",
     "wing": "python3 tools/build_wing.py",
+    "depth": "python3 tools/build_depth.py",
     "preview": "npm run build && npx --yes serve dist"
   },
   "dependencies": {

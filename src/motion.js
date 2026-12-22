@@ -4,9 +4,11 @@
 // CSS turns --p into movement, so only transforms, opacity and clip-paths change.
 const {min, max, abs, exp} = Math
 
+const cuesFor = el => el.matches('.case') ? [[.3, 'scene']] : ({idea: [[.12, 'scene']], impact: [[.12, 'flood'], [.55, 'step'], [.86, 'step']], process: [[.05, 'step'], [.36, 'step'], [.66, 'step'], [.94, 'step']], contact: [[.6, 'finale']]})[el.id || el.className] || []
+
 export function motion({openProject}) {
   const root = document.documentElement, header = document.querySelector('header')
-  const tracks = [...document.querySelectorAll('[data-track]')].map(el => ({el, pin: el.dataset.track === 'pin', p: -1, goal: 0, near: false}))
+  const tracks = [...document.querySelectorAll('[data-track]')].map(el => ({el, pin: el.dataset.track === 'pin', p: -1, goal: 0, near: false, cues: cuesFor(el)}))
   let frame = 0, previous = 0, page = 1
 
   for (const text of document.querySelectorAll('[data-words]')) {
@@ -46,7 +48,10 @@ export function motion({openProject}) {
       // Far away there is nothing to see: settle at once instead of animating.
       let p = !near || t.p < 0 ? goal : t.p + (goal - t.p) * speed
       if (abs(goal - p) < .0005) p = goal; else moving = true
-      if (p !== t.p) { t.p = p; t.el.style.setProperty('--p', p.toFixed(4)) }
+      if (p !== t.p) {
+        // Tell the soundtrack when a scene begins, in either direction.
+        for (const [at, name] of t.cues) if (t.p >= 0 && near && (t.p < at) !== (p < at)) document.dispatchEvent(new CustomEvent('scene', {detail: name}))
+         t.p = p; t.el.style.setProperty('--p', p.toFixed(4)) }
     }
     if (moving) schedule(); else previous = 0
   }

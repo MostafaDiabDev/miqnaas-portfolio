@@ -1,5 +1,5 @@
 import {casePage, cases} from './case.js'
-import {supabaseKey, supabaseUrl} from './config.js'
+import {t} from './i18n.js'
 import {motion} from './motion.js'
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)]
@@ -28,9 +28,13 @@ function show(html, wide = false) {
 modal.querySelector('.close').onclick = () => modal.close()
 modal.onclick = e => { if (e.target === modal) modal.close() }
 
+let enliven = null, settle = null           // the live canvas of the open case page
+modal.addEventListener('close', () => { settle?.(); settle = null })
 function openProject(i) {
+  settle?.()
   const next = (i + 1) % projects.length
   show(casePage(projects[i], i, projects[next]), true)
+  settle = enliven?.(article.querySelector('.case-hero img'), i, article.querySelector('.case-hero')) ?? null
   article.querySelector('[data-next]').onclick = () => { openProject(next); modal.querySelector('.close').focus() }
   article.querySelector('[data-similar]').onclick = () => {
     modal.close(); choose(cases[i].goal)
@@ -51,67 +55,51 @@ function choose(i) {
 }
 options.forEach((b, i) => { b.onclick = () => choose(i) })
 
-const setting = name => $(`meta[name="enquiry-${name}"]`)?.content.trim() || ''
-const endpoint = setting('endpoint'), email = setting('email')
-const database = Boolean(supabaseUrl && supabaseKey)
-
-// The dashboard's database comes first; the form service is only used until it is connected.
-function deliver(data) {
-  const post = (url, headers, body) => fetch(url, {method: 'POST', headers: {'Content-Type': 'application/json', Accept: 'application/json', ...headers}, body: JSON.stringify(body), signal: AbortSignal.timeout(15000)})
-  if (!database) return post(endpoint, {}, data)
-  return post(supabaseUrl.replace(/\/$/, '') + '/rest/v1/rpc/send_message', {apikey: supabaseKey},
-    {sender_name: data.name, sender_email: data.email, project_goal: data.goal, body: data.message, trap: data._gotcha})
+let sound = null                            // the running soundtrack, once someone turns it on
+const cue = name => sound?.cue(name)
+async function openBrief() {
+  const {brief} = await import('./brief.js')
+  show('<h2></h2>', true)
+  brief(article, {goals, chosen: selected, cue, close: () => modal.close()})
 }
 
-function finished(title, text) {
-  show(`<h2>${title}</h2><p>${text}</p><button type="button" class="pill">العودة للموقع</button>`)
-  const back = article.querySelector('.pill')
-  back.onclick = () => modal.close()
-  back.focus()
-}
-function mailto(data) {
-  const body = `الاسم: ${data.name}\nالبريد الإلكتروني: ${data.email}\nالهدف: ${data.goal}\n\n${data.message}`
-  return `mailto:${email}?subject=${encodeURIComponent('طلب مشروع: ' + data.goal)}&body=${encodeURIComponent(body)}`
-}
-function brief() {
-  const demo = !database && !endpoint && !email
-  show(`<h2>${goals[selected].plan}</h2><form>${demo ? '<p>تجربة فقط، لن يتم إرسال أو حفظ البيانات.</p>' : ''}
-<label>الاسم<input required name="name" autocomplete="name" maxlength="120"></label>
-<label>البريد الإلكتروني<input required type="email" name="email" autocomplete="email" dir="ltr" maxlength="200"></label>
-<label>تفاصيل المشروع<textarea name="message" rows="3" maxlength="1500"></textarea></label>
-<input class="trap" name="_gotcha" tabindex="-1" autocomplete="off" aria-hidden="true">
-<p class="status" role="alert" hidden></p>
-<button class="pill">${demo ? 'تأكيد الطلب التجريبي' : 'إرسال الطلب'}</button></form>`)
-  const form = article.querySelector('form'), button = form.querySelector('.pill'), status = form.querySelector('.status')
-  form.onsubmit = async e => {
-    e.preventDefault()
-    const data = {...Object.fromEntries(new FormData(form)), goal: goals[selected].name}
-    data._subject = `طلب مشروع: ${data.goal}`
-    if (demo) return finished('اكتملت تجربة الطلب', `${data.goal} — لم تُرسل أي بيانات.`)
-    if (!database && !endpoint) {
-      location.href = mailto(data)
-      return finished('أكمل الإرسال من بريدك', 'جهّزنا لك رسالة في تطبيق البريد. اضغط إرسال هناك ليصلنا طلبك.')
-    }
-    button.disabled = true; status.hidden = true
-    try {
-      const response = await deliver(data)
-      const reply = await response.json().catch(() => ({}))
-      const invalid = reply.message === 'invalid_email' || reply.errors?.some(x => x.field === 'email')
-      if (invalid) {
-        status.textContent = 'تحقّق من البريد الإلكتروني وحاول مرة أخرى.'
-        status.hidden = false; button.disabled = false
-        return form.querySelector('[name=email]').focus()
-      }
-      if (!response.ok || String(reply.success ?? true) === 'false') throw Error(response.status)
-      if (form.isConnected) finished('وصلنا طلبك', 'شكرًا لك، سنتواصل معك عبر البريد الإلكتروني.')
-    } catch {
-      // Keep what was typed, so nobody has to write it twice.
-      status.textContent = 'تعذّر إرسال الطلب. تحقّق من الاتصال وحاول مرة أخرى.'
-      status.hidden = false; button.disabled = false
-    }
+$$('[data-brief]').forEach(b => { b.onclick = openBrief })
+
+// --- sound: off until asked for, one tap to mute, remembered on this device ---
+const speaker = $('#sound')
+const remember = on => { try { localStorage.setItem('miqnaas-sound', on ? 'on' : 'off') } catch {} }
+const wanted = () => { try { return localStorage.getItem('miqnaas-sound') === 'on' } catch { return false } }
+let playing = false
+const hush = () => { speaker.hidden = true; playing = false; sound?.stop() }     // switched off in the dashboard
+async function setSound(on) {
+  playing = on
+  speaker.setAttribute('aria-pressed', on); speaker.setAttribute('aria-label', t(on ? 'إيقاف الصوت' : 'تشغيل الصوت'))
+  if (!on) return sound?.stop()
+  if (!sound) {
+    const [{studio}, {settings, trackUrl}] = await Promise.all([import('./sound.js'), import('./settings.js')])
+    const s = await settings()
+    if (!s.sound_enabled) return hush()
+    sound ||= studio({theme: s.sound_theme, volume: s.sound_volume, track: trackUrl(s.sound_track)})
   }
+  if (playing) sound.start()
 }
-$$('[data-brief]').forEach(b => { b.onclick = brief })
+if (!window.AudioContext) speaker.hidden = true
+speaker.onclick = () => { const on = !playing; remember(on); setSound(on) }
+document.addEventListener('scene', e => cue(e.detail))
+document.addEventListener('visibilitychange', () => { if (sound && playing) document.hidden ? sound.stop() : sound.start() })
+// Browsers only allow sound after a tap or key, so a returning listener hears it from the first one.
+if (wanted()) {
+  const resume = e => {
+    removeEventListener('pointerup', resume, true); removeEventListener('keydown', resume, true)
+    if (!e.target.closest?.('#sound')) setSound(true)
+  }
+  addEventListener('pointerup', resume, true); addEventListener('keydown', resume, true)
+}
+(window.requestIdleCallback || setTimeout)(async () => {
+  const s = await (await import('./settings.js')).settings()
+  if (!s.sound_enabled) hush()
+}, {timeout: 2000})
+
 
 // --- reveals: one easing, one distance, a short stagger between siblings ---
 if (!reduced) {
@@ -122,6 +110,10 @@ if (!reduced) {
   }, {rootMargin: '0px 0px -8% 0px'})
   $$('.reveal').forEach(n => seen.observe(n))
   motion({openProject})
+  if (window.WebGL2RenderingContext) import('./depth.js').then(m => {
+    enliven = m.enliven
+    $$('.case').forEach((c, i) => enliven(c.querySelector('img'), i, c.querySelector('.stick')))
+  }).catch(() => {})
   import('./cinema.js').then(m => m.cinema({projects, openProject})).catch(e => {
     document.documentElement.classList.add('static')   // plain hero, no scroll track
     console.warn('Miqnaas: static hero', e)

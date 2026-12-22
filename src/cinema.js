@@ -9,13 +9,13 @@ export function cinema({projects, openProject}) {
   const hero = document.querySelector('.hero'), stage = hero.querySelector('#stage'), copy = hero.querySelector('.copy')
   const poster = stage.querySelector('.wing-poster')
   const small = matchMedia('(max-width:900px)').matches
-  const source = i => `${i + 1}${small ? '-sm' : ''}.webp`
+  const source = i => new URL(`${i + 1}${small ? '-sm' : ''}.webp`, import.meta.url).href
   const wrap = document.querySelector('.sequence'), screen = wrap.firstElementChild, gallery = screen.querySelector('.montage')
   const order = [2, 0, 1]
   for (const i of order) {
     const button = document.createElement('button')
     button.type = 'button'
-    button.innerHTML = `<img alt="" decoding="async" src="${source(i)}"><span dir="rtl">${projects[i].title}</span>`
+    button.innerHTML = `<img alt="" decoding="async" src="${source(i)}"><span dir="auto">${projects[i].title}</span>`
     button.onclick = () => openProject(i)
     gallery.append(button)
   }
@@ -23,7 +23,8 @@ export function cinema({projects, openProject}) {
   let W, H, S, cx, cy, range, topY, tiles = [], measured = ''
   let frame = 0, previous = 0, visible = true, gpu = null, gpuError = ''
   let px = 0, py = 0, yaw = 0, pitch = 0, progress = 0, goal = 0, time = 0, breath = 0
-  let arrived = 0, flourish = 0, sweep = 0
+  const marks = [.06, .13, .2, .27, .34, .42, .5, .58, .66, .95]
+  let rung = -1, arrived = 0, flourish = 0, sweep = 0
   let quality = 1, slow = 0, counted = 0, still = false
   let lastExit = -1, lastShow = -1
 
@@ -48,7 +49,7 @@ export function cinema({projects, openProject}) {
 
   // Sharpness steps down only when frames are measurably late, then stays put.
   function watch(dt) {
-    if (dt > 100 || still) return
+    if (dt > 1000 || still) return
     counted++; if (dt > 21) slow++
     if (counted < 90) return
     if (slow > 45) { if (quality > .6) quality -= .2; else still = true }
@@ -73,6 +74,10 @@ export function cinema({projects, openProject}) {
       flourish = Math.sin(Math.PI * ease(0, 1, s)) * (1 - ease(0, .12, p)); sweep = (2.4 * s - 1.2) * flourish
       if (s === 1) { arrived = -1; flourish = sweep = 0 }
     }
+
+    // Sound cues: a feather rings each time the flight passes one of these points.
+    const passed = marks.filter(m => p >= m).length
+    if (passed !== rung) { if (rung >= 0) document.dispatchEvent(new CustomEvent('scene', {detail: passed === marks.length ? 'scene' : 'feather'})); rung = passed }
 
     let show = gpu ? ease(.93, .985, p) : ease(.3, .88, p)
     if (gpu) {

@@ -6,9 +6,6 @@
 <title>مقناص | Miqnaas</title>
 <meta name="description" content="من هوية علامتك إلى تجربة متجرك، نصمّم كل خطوة حول هدفك.">
 <meta name="theme-color" content="#090909">
-<!-- Enquiries. endpoint: a form service address that emails you (preferred). email: opens the visitor's mail app. Both empty: demo, nothing is sent. -->
-<meta name="enquiry-endpoint" content="https://formspree.io/f/mrpkogqj">
-<meta name="enquiry-email" content="">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="ar">
 <meta property="og:site_name" content="Miqnaas">
@@ -19,6 +16,9 @@
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://mostafadiabdev.github.io/miqnaas-portfolio/">
+<link rel="alternate" hreflang="ar" href="https://mostafadiabdev.github.io/miqnaas-portfolio/">
+<link rel="alternate" hreflang="en" href="https://mostafadiabdev.github.io/miqnaas-portfolio/en/">
 <link rel="icon" type="image/png" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="preload" href="alexandria-bold.woff2" as="font" type="font/woff2" crossorigin>
@@ -33,8 +33,9 @@
 <header>
 <a class="logo" href="#home" aria-label="miqnaas. الرئيسية">miqnaas.</a>
 <button id="toggle" type="button" aria-expanded="false" aria-controls="menu">القائمة</button>
-<nav id="menu" aria-label="الرئيسية"><a href="#work">أعمالنا</a><a href="#services">الخدمات</a><a href="#process">عن مقناص</a><a href="#contact">تواصل معنا</a></nav>
-<a class="pill" href="#finder">ابدأ مشروعك</a>
+<nav id="menu" aria-label="الرئيسية"><a href="#work">أعمالنا</a><a href="#services">الخدمات</a><a href="#process">عن مقناص</a><a href="#contact">تواصل معنا</a><a class="lang" href="en/" hreflang="en" lang="en">English</a></nav>
+<button id="sound" type="button" aria-pressed="false" aria-label="تشغيل الصوت"><i></i><i></i><i></i><i></i></button>
+<button type="button" class="pill" data-brief>ابدأ مشروعك</button>
 </header>
 <main id="home">
 <div class="sequence"><div class="screen">
@@ -136,6 +137,6 @@
 </footer>
 <div class="disc" aria-hidden="true">شاهد</div>
 <div class="peek" aria-hidden="true"><img loading="lazy" src="wing.webp" alt=""><img loading="lazy" src="2-sm.webp" alt=""><img loading="lazy" src="3-sm.webp" alt=""><img loading="lazy" src="1-sm.webp" alt=""></div>
-<dialog aria-labelledby="dialog-title"><button type="button" class="close">إغلاق ×</button><article></article></dialog>
+<dialog aria-labelledby="dialog-title"><button type="button" class="close">إغلاق <span aria-hidden="true">×</span></button><article></article></dialog>
 </body>
 </html>

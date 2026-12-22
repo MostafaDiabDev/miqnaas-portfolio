@@ -145,7 +145,7 @@ export async function start({screen, metal, art, small, refresh}) {
   plate.src = metal.currentSrc || metal.src
   const loader = new TextureLoader()
   const [feathers, , ...maps] = await Promise.all([
-    readFeathers('wing.glb'), plate.decode(), ...art.map(url => loader.loadAsync(url)),
+    readFeathers(new URL('wing.glb', import.meta.url)), plate.decode(), ...art.map(url => loader.loadAsync(url)),
   ])
   const source = new Texture(plate)
   source.flipY = false

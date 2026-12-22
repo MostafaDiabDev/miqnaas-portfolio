@@ -1,5 +1,6 @@
 import {createClient} from '@supabase/supabase-js'
 import {supabaseKey, supabaseUrl} from '../config.js'
+import {settingsPage} from './settings.js'
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)]
 const PAGE = 50, REFRESH = 30000
@@ -25,6 +26,15 @@ else start(createClient(supabaseUrl, supabaseKey))
 function start(db) {
   let rows = [], status = '', term = '', open = null, limit = PAGE, request = 0, timer = 0, user = null
 
+  const panel = settingsPage(db, $('#settings'))
+  const views = $$('[data-view]')
+  function view(name) {
+    views.forEach(b => b.setAttribute('aria-pressed', b.dataset.view === name))
+    $('#messages').hidden = name !== 'messages'; $('#settings').hidden = name !== 'settings'
+    if (name === 'settings') panel.open(); else panel.quiet()
+  }
+  views.forEach(b => { b.onclick = () => view(b.dataset.view) })
+
   // --- session ---
   const form = $('#login form'), loginError = form.querySelector('.error')
   form.onsubmit = async e => {
@@ -45,6 +55,7 @@ function start(db) {
     if (next?.id === user?.id && (next || !$('#login').hidden)) return
     user = next
     clearInterval(timer)
+    view('messages')
     if (!user) {
       rows = []; open = null; request++
       $('#list').replaceChildren(); detail()
@@ -119,15 +130,18 @@ function start(db) {
   function detail() {
     const pane = $('#detail')
     if (!open) { document.body.classList.remove('reading'); return pane.replaceChildren(make('p', {className: 'hint', textContent: 'اختر رسالة لقراءتها.'})) }
-    const row = open, archived = row.status === 'archived'
-    const reply = `mailto:${encodeURIComponent(row.email)}?subject=${encodeURIComponent('مقناص: ' + (row.goal || 'طلبك'))}&body=${encodeURIComponent(`مرحبًا ${row.name}،\n\n`)}`
+    const row = open, more = row.details || {}, archived = row.status === 'archived'
+    const english = more.language === 'en'
+    const reply = `mailto:${encodeURIComponent(row.email)}?subject=${encodeURIComponent((english ? 'Miqnaas: ' : 'مقناص: ') + (row.goal || (english ? 'your project' : 'طلبك')))}&body=${encodeURIComponent(english ? `Hello ${row.name},\n\n` : `مرحبًا ${row.name}،\n\n`)}`
     const act = (text, className, fn) => make('button', {type: 'button', textContent: text, className, onclick: async e => { e.target.disabled = true; await fn(); e.target.disabled = false }})
     pane.replaceChildren(
       make('button', {type: 'button', className: 'quiet back', textContent: 'رجوع إلى القائمة', onclick: close}),
       make('h2', {textContent: row.name}),
       make('p', {className: 'meta'}, make('bdi', {textContent: row.email}), ' · ', dates.format(new Date(row.created_at))),
       ...(row.goal ? [make('p', {className: 'goal', textContent: row.goal})] : []),
-      make('p', {className: 'body', textContent: row.message || 'لم يكتب المرسل تفاصيل.'}),
+      make('dl', {className: 'answers'}, ...[['scope', 'الاحتياج'], ['timeline', 'موعد الإطلاق'], ['budget', 'الميزانية'], ['company', 'الشركة']].filter(([k]) => more[k])
+        .flatMap(([k, name]) => [make('dt', {textContent: name}), make('dd', {dir: 'auto', textContent: more[k]})])),
+      make('p', {className: 'body', dir: 'auto', textContent: row.message || 'لم يكتب المرسل تفاصيل.'}),
       make('div', {className: 'actions'},
         make('a', {className: 'primary', href: reply, textContent: 'الرد بالبريد'}),
         act(archived ? 'إعادة إلى المقروءة' : 'أرشفة', 'quiet', async () => { if (await change(row, archived ? 'read' : 'archived')) detail() }),
