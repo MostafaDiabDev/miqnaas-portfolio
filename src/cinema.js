@@ -23,6 +23,7 @@ export function cinema({projects, openProject}) {
   let W, H, S, cx, cy, range, topY, tiles = [], measured = ''
   let frame = 0, previous = 0, visible = true, gpu = null, gpuError = ''
   let px = 0, py = 0, yaw = 0, pitch = 0, progress = 0, goal = 0, time = 0, breath = 0
+  let arrived = 0, flourish = 0, sweep = 0
   let quality = 1, slow = 0, counted = 0, still = false
   let lastExit = -1, lastShow = -1
 
@@ -66,9 +67,16 @@ export function cinema({projects, openProject}) {
     breath = near(breath, idle ? 1 : 0, 1 - exp(-dt / 700), .002)
     time += dt / 1000
 
+    if (gpu && arrived >= 0) {
+      arrived += dt / 2600
+      const s = min(1, arrived)
+      flourish = Math.sin(Math.PI * ease(0, 1, s)) * (1 - ease(0, .12, p)); sweep = (2.4 * s - 1.2) * flourish
+      if (s === 1) { arrived = -1; flourish = sweep = 0 }
+    }
+
     let show = gpu ? ease(.93, .985, p) : ease(.3, .88, p)
     if (gpu) {
-      try { if (!gpu({W, H, S, cx, cy, tiles, p, yaw, pitch, show, time, breath, quality})) { gpu = null; gpuError = 'context lost' } }
+      try { if (!gpu({W, H, S, cx, cy, tiles, p, yaw, pitch, show, time, breath, quality, flourish, sweep})) { gpu = null; gpuError = 'context lost' } }
       catch (e) { screen.querySelector('canvas')?.remove(); gpu = null; gpuError = String(e.message || e) }
       if (!gpu) show = ease(.3, .88, p)
     }
@@ -83,7 +91,7 @@ export function cinema({projects, openProject}) {
     const closed = show < .9
     if (gallery.inert !== closed) gallery.inert = closed
 
-    if (progress !== goal || yaw !== px || pitch !== py || idle || breath > 0) schedule(); else previous = 0
+    if (progress !== goal || yaw !== px || pitch !== py || idle || breath > 0 || (gpu && arrived >= 0)) schedule(); else previous = 0
   }
 
   screen.addEventListener('pointermove', e => {

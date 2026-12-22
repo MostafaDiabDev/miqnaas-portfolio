@@ -8,6 +8,8 @@ Static site: upload the contents of `dist/` to any host. No server code.
 
 - `src/index.html`, `styles.css`, `app.js`: page, design tokens, menu, dialog, filters, project finder
 - `src/cinema.js`: scroll sequence, pointer, adaptive quality, fallback to the still wing
+- `src/motion.js`: scroll engine; gives every `[data-track]` section a `--p` from 0 to 1. `src/sections.css` turns it into movement (rules under `.motion`; without them the page is complete and static)
+- `src/case.js`: content of the three case pages
 - `src/titan.js`: WebGL wing (three.js 0.160, one draw call)
 - `public/wing.glb`: 24 feathers. Rebuild with `npm run wing` (Python: numpy scipy scikit-image pillow)
 - `art/`: original artwork from Figma. `npm run media` regenerates the images

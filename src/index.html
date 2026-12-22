@@ -24,8 +24,9 @@
 <link rel="preload" href="alexandria-bold.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="alexandria-regular.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="styles.css">
-<script>document.documentElement.classList.add('js')</script>
-<script type="module" src="app.js"></script>
+<link rel="stylesheet" href="sections.css">
+<script>document.documentElement.classList.add('js');if(!matchMedia('(prefers-reduced-motion:reduce)').matches)document.documentElement.classList.add('motion')</script>
+<script type="module" src="app.js" onerror="document.documentElement.classList.remove('motion','js')"></script>
 </head>
 <body>
 <a class="skip" href="#work">تخطَّ إلى الأعمال</a>
@@ -40,7 +41,7 @@
 <div class="hero">
 <div class="copy">
 <small>MIQNAAS&emsp;/&emsp;DIGITAL STUDIO</small>
-<h1>نحوّل طموحك <em>إلى أثر يُرى.</em></h1>
+<h1><span>نحوّل طموحك</span> <em><span>إلى أثر يُرى.</span></em></h1>
 <p>من هوية علامتك إلى تجربة متجرك، نصمّم كل خطوة حول هدفك.</p>
 <a class="pill" href="#work">استكشف أعمالنا <i aria-hidden="true">←</i></a>
 </div>
@@ -50,29 +51,42 @@
 </div></div>
 <div class="strip"><span>قطاعات نصمّم لها</span><ul><li>التجزئة</li><li>العطور</li><li>التقنية</li><li>الضيافة</li></ul></div>
 
+<div class="idea" data-track="pin"><div class="stick">
+<img class="feather" src="feather.webp" alt="" width="1200" height="222" loading="lazy" decoding="async">
+<p data-words>كل تفصيلة تُصنع لتُرى، وكل خطوة تُصمَّم لتبيع.</p>
+</div></div>
+
 <section id="work">
-<small class="reveal">SELECTED WORK</small>
+<div class="intro">
+<small class="reveal">01 / SELECTED WORK</small>
 <h2 class="reveal">الأثر يتكلم عنّا.</h2>
-<p class="reveal">نماذج تصوّرية</p>
-<div class="filters reveal" role="group" aria-label="تصفية الأعمال"><button type="button" aria-pressed="true">الكل</button><button type="button" aria-pressed="false">المتاجر</button><button type="button" aria-pressed="false">الهوية</button><button type="button" aria-pressed="false">المواقع</button></div>
-<div class="grid" id="gallery">
-<button type="button" class="project reveal" data-text="تصوّر لمتجر عطور يربط تفاصيل المكوّنات بتجربة اختيار العطر."><div><img loading="lazy" decoding="async" src="1.webp" srcset="1-sm.webp 900w, 1.webp 1536w" sizes="90vw" width="1536" height="1024" alt=""></div><span class="title">رائحة تُحكى بالصورة</span><span class="note">تصوّر لمتجر عطور يربط تفاصيل المكوّنات بتجربة اختيار العطر.</span></button>
-<button type="button" class="project reveal" data-text="هوية تعتمد على ملمس الورق وتباين الحبر لتوحيد تجربة العلامة."><div><img loading="lazy" decoding="async" src="2.webp" srcset="2-sm.webp 900w, 2.webp 1536w" sizes="(max-width:900px) 90vw, 45vw" width="1536" height="1024" alt=""></div><span class="title">هوية تبدأ من الورق</span></button>
-<button type="button" class="project reveal" data-text="تجربة رقمية لاستكشاف المساحات المعمارية ومقارنة تفاصيلها على الهاتف."><div><img loading="lazy" decoding="async" src="3.webp" srcset="3-sm.webp 900w, 3.webp 1536w" sizes="(max-width:900px) 90vw, 45vw" width="1536" height="1024" alt=""></div><span class="title">عمارة في راحة يدك</span></button>
+<p class="reveal">ثلاثة نماذج تصوّرية من تصميمنا. افتح أي مشروع لترى التفاصيل عن قرب.</p>
 </div>
+<article class="case" data-track="pin"><div class="stick">
+<div class="frame"><img loading="lazy" decoding="async" src="1.webp" srcset="1-sm.webp 900w, 1.webp 1536w" sizes="100vw" width="1536" height="1024" alt="" style="object-position:34% 50%"></div>
+<div class="caption"><small>01 / 03&emsp;PERFUME STORE</small><h3>رائحة تُحكى بالصورة</h3><p>تصوّر لمتجر عطور يربط تفاصيل المكوّنات بتجربة اختيار العطر.</p><button type="button" class="pill" data-project>شاهد المشروع <i aria-hidden="true">←</i></button></div>
+</div></article>
+<article class="case" data-track="pin"><div class="stick">
+<div class="frame"><img loading="lazy" decoding="async" src="2.webp" srcset="2-sm.webp 900w, 2.webp 1536w" sizes="100vw" width="1536" height="1024" alt="" style="object-position:40% 50%"></div>
+<div class="caption"><small>02 / 03&emsp;BRAND IDENTITY</small><h3>هوية تبدأ من الورق</h3><p>هوية تعتمد على ملمس الورق وتباين الحبر لتوحيد تجربة العلامة.</p><button type="button" class="pill" data-project>شاهد المشروع <i aria-hidden="true">←</i></button></div>
+</div></article>
+<article class="case" data-track="pin"><div class="stick">
+<div class="frame"><img loading="lazy" decoding="async" src="3.webp" srcset="3-sm.webp 900w, 3.webp 1536w" sizes="100vw" width="1536" height="1024" alt="" style="object-position:46% 50%"></div>
+<div class="caption"><small>03 / 03&emsp;MOBILE EXPERIENCE</small><h3>عمارة في راحة يدك</h3><p>تجربة رقمية لاستكشاف المساحات المعمارية ومقارنة تفاصيلها على الهاتف.</p><button type="button" class="pill" data-project>شاهد المشروع <i aria-hidden="true">←</i></button></div>
+</div></article>
 </section>
 
 <section id="services">
-<small class="reveal">EXPERTISE</small>
+<small class="reveal">02 / EXPERTISE</small>
 <h2 class="reveal">كيف نساعدك؟</h2>
-<details name="services" class="reveal"><summary>استراتيجية العلامة</summary><p>نحدّد جمهورك ورسالتك وقنوات الوصول إليه.</p></details>
-<details name="services" class="reveal"><summary>الهوية والتصميم</summary><p>نصمّم الشعار والألوان والخطوط ودليل الاستخدام.</p></details>
-<details name="services" class="reveal"><summary>المواقع والمتاجر</summary><p>نرسم رحلة المستخدم ونختبرها قبل التصميم والتطوير.</p></details>
-<details name="services" class="reveal"><summary>التسويق والنمو</summary><p>نراجع الحملات ونقيس أثرها على المبيعات.</p></details>
+<details name="services" class="reveal"><summary><span class="no">01</span><span class="name">استراتيجية العلامة</span></summary><div class="more"><p>نحدّد جمهورك ورسالتك وقنوات الوصول إليه.</p><ul class="chips"><li>الجمهور</li><li>الرسالة</li><li>قنوات الوصول</li></ul></div></details>
+<details name="services" class="reveal"><summary><span class="no">02</span><span class="name">الهوية والتصميم</span></summary><div class="more"><p>نصمّم الشعار والألوان والخطوط ودليل الاستخدام.</p><ul class="chips"><li>الشعار</li><li>الألوان</li><li>الخطوط</li><li>دليل الاستخدام</li></ul></div></details>
+<details name="services" class="reveal"><summary><span class="no">03</span><span class="name">المواقع والمتاجر</span></summary><div class="more"><p>نرسم رحلة المستخدم ونختبرها قبل التصميم والتطوير.</p><ul class="chips"><li>رحلة المستخدم</li><li>الاختبار</li><li>التصميم</li><li>التطوير</li></ul></div></details>
+<details name="services" class="reveal"><summary><span class="no">04</span><span class="name">التسويق والنمو</span></summary><div class="more"><p>نراجع الحملات ونقيس أثرها على المبيعات.</p><ul class="chips"><li>مراجعة الحملات</li><li>قياس الأثر</li></ul></div></details>
 </section>
 
 <section id="finder">
-<small class="reveal">PROJECT FINDER</small>
+<small class="reveal">03 / PROJECT FINDER</small>
 <h2 class="reveal">خلّينا نبدأ بهدفك.</h2>
 <div class="grid reveal">
 <div class="options" role="group" aria-label="هدفك"><button type="button" aria-pressed="true" data-image="3.webp" data-plan="تصميم وتطوير متجر أو موقع">تطوير متجر أو موقع</button><button type="button" aria-pressed="false" data-image="2.webp" data-plan="استراتيجية وهوية بصرية">بناء هوية جديدة</button><button type="button" aria-pressed="false" data-image="1.webp" data-plan="تحليل رحلة الشراء وتحسين التحويل">زيادة المبيعات</button><button type="button" aria-pressed="false" data-image="wing.webp" data-plan="جلسة اكتشاف وتحديد الأولويات">أحتاج استشارة</button></div>
@@ -80,20 +94,26 @@
 </div>
 </section>
 
-<section id="impact">
-<small class="reveal">IMPACT</small>
-<h2 class="reveal">إزاي نعرف إن التجربة نجحت؟</h2>
-<p class="reveal">في المتجر، نتابع رحلة العميل من أول زيارة لحد إتمام الطلب. نقيس أين يتوقف، ونختبر التعديلات اللي تسهّل عليه الشراء.</p>
-</section>
+<section id="impact" data-track="pin"><div class="stick"><div class="flood">
+<small>04 / IMPACT</small>
+<h2>إزاي نعرف إن التجربة نجحت؟</h2>
+<p>في المتجر، نتابع رحلة العميل من أول زيارة لحد إتمام الطلب. نقيس أين يتوقف، ونختبر التعديلات اللي تسهّل عليه الشراء.</p>
+<ol class="journey"><li>أول زيارة</li><li>تصفّح المنتجات</li><li>سلة الشراء</li><li>إتمام الطلب</li></ol>
+</div></div></section>
 
-<section id="process">
-<small class="reveal">PROCESS</small>
-<h2 class="reveal">من الفكرة للإطلاق.</h2>
-<ol class="steps"><li class="reveal"><span>01</span>نفهم الهدف</li><li class="reveal"><span>02</span>نرسم المسار</li><li class="reveal"><span>03</span>نصمّم ونطوّر</li><li class="reveal"><span>04</span>نقيس ونحسّن</li></ol>
-</section>
+<section id="process" data-track="pin"><div class="stick">
+<div class="head"><small>05 / PROCESS</small><h2>من الفكرة للإطلاق.</h2></div>
+<img class="feather" src="feather.webp" alt="" width="1200" height="222" loading="lazy" decoding="async">
+<ol class="steps">
+<li><span>01</span><h3>نفهم الهدف</h3><p>جلسة لفهم هدفك، ثم نحدّد نطاق العمل والمخرجات.</p></li>
+<li><span>02</span><h3>نرسم المسار</h3><p>نرسم رحلة المستخدم ونختبرها قبل التصميم.</p></li>
+<li><span>03</span><h3>نصمّم ونطوّر</h3><p>نحوّل المسار إلى واجهات، ثم إلى موقع يعمل.</p></li>
+<li><span>04</span><h3>نقيس ونحسّن</h3><p>نقيس أين يتوقف العميل، ونختبر ما يسهّل عليه الشراء.</p></li>
+</ol>
+</div></section>
 
 <section id="faq">
-<small class="reveal">FAQ</small>
+<small class="reveal">06 / FAQ</small>
 <h2 class="reveal">قبل ما نبدأ.</h2>
 <details name="faq" class="reveal"><summary>كيف يبدأ التعاون؟</summary><p>نبدأ بجلسة لفهم هدفك ثم نحدد نطاق العمل والمخرجات.</p></details>
 <details name="faq" class="reveal"><summary>كيف تتحدد التكلفة والمدة؟</summary><p>حسب عدد الصفحات والتكاملات والمحتوى المتاح.</p></details>
@@ -101,18 +121,21 @@
 </section>
 
 <section id="journal">
-<small class="reveal">INSIGHTS</small>
+<small class="reveal">07 / INSIGHTS</small>
 <h2 class="reveal">من دفتر مقناص.</h2>
 <details name="journal" class="reveal"><summary>متى يحتاج متجرك لإعادة تصميم؟</summary><p>ابدأ بمراجعة رحلة الشراء على الهاتف. لو كان التوقف عند الدفع، اختبر تبسيط الحقول وإظهار تكاليف التوصيل مبكرًا قبل تغيير التصميم بالكامل.</p></details>
 <details name="journal" class="reveal"><summary>كيف تحافظ على هويتك عبر القنوات؟</summary><p>اعتمد دليلًا للألوان والخطوط ونبرة الكتابة. راجع إعلانًا وصفحة منتج ورسالة تأكيد معًا للتأكد من اتساق التجربة.</p></details>
 </section>
 </main>
-<footer id="contact">
+<footer id="contact" data-track="pass">
+<img class="finale" src="wing-cut.webp" alt="" width="1024" height="1024" loading="lazy" decoding="async">
 <h2 class="reveal">احكي لنا عن فكرتك.</h2>
-<button type="button" class="pill reveal" data-brief>ابدأ مشروعك <i aria-hidden="true">←</i></button>
-<a href="#home" class="logo" aria-label="miqnaas. العودة للأعلى">miqnaas.</a>
+<button type="button" class="pill big reveal" data-brief>ابدأ مشروعك <i aria-hidden="true">←</i></button>
+<a href="#home" class="logo" aria-label="miqnaas. العودة للأعلى"><span aria-hidden="true">m</span><span aria-hidden="true">i</span><span aria-hidden="true">q</span><span aria-hidden="true">n</span><span aria-hidden="true">a</span><span aria-hidden="true">a</span><span aria-hidden="true">s</span><span aria-hidden="true">.</span></a>
 <div class="links"><a href="#work">الأعمال</a><a href="#services">الخدمات</a><a href="#faq">الأسئلة الشائعة</a></div>
 </footer>
+<div class="disc" aria-hidden="true">شاهد</div>
+<div class="peek" aria-hidden="true"><img loading="lazy" src="wing.webp" alt=""><img loading="lazy" src="2-sm.webp" alt=""><img loading="lazy" src="3-sm.webp" alt=""><img loading="lazy" src="1-sm.webp" alt=""></div>
 <dialog aria-labelledby="dialog-title"><button type="button" class="close">إغلاق ×</button><article></article></dialog>
 </body>
 </html>

@@ -193,4 +193,5 @@ def main():
             for e in (P[:, 0], P[:, -1]): d.line([tuple(q*k) for q in e], fill=cols[i % 3], width=1)
             for r in P[::3]: d.line([tuple(r[0]*k), tuple(r[-1]*k)], fill=(255, 255, 0))
         im.crop((480, 0, 1760, 2048)).save(sys.argv[1])
-main()
+if __name__ == "__main__":
+    main()

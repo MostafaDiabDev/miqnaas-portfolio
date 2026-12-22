@@ -230,7 +230,7 @@ export async function start({screen, metal, art, small, refresh}) {
     return step.setPosition(pivot.x - v.x, pivot.y - v.y, pivot.z - v.z)
   }
 
-  function draw({W, H, S, cx, cy, tiles, p, yaw, pitch, show, time, breath, quality}) {
+  function draw({W, H, S, cx, cy, tiles, p, yaw, pitch, show, time, breath, quality, flourish, sweep}) {
     if (1 - show !== opacity) canvas.style.opacity = opacity = 1 - show
     if (show === 1) { drawKey = ''; return }
     const ratio = min(devicePixelRatio, 2, sqrt((small ? 1.3e6 : 2.6e6) / (W * H))) * quality
@@ -250,12 +250,12 @@ export async function start({screen, metal, art, small, refresh}) {
       }
       dest.needsUpdate = artUV.needsUpdate = true
     }
-    const key = [rk, lk, p, yaw, pitch, breath && time].join()
+    const key = [rk, lk, p, yaw, pitch, breath && time, flourish, sweep].join()
     if (key === drawKey) return
     drawKey = key
-    light.set(yaw * .28, -pitch * .28)
+    light.set(yaw * .28 + sweep * .55, -pitch * .28 + flourish * .1)
     let mask = 0
-    const open = smooth(p, 0, .2)
+    const open = smooth(p, 0, .2) + flourish * .5
     for (let i = 0; i < FEATHERS; i++) {
       const a = smooth(p, .05 + i * .006, .735 + i * .008), arc = sin(a * PI), m = smooth(a, .32, 1), hold = 1 - a
       const upper = i < 12, reach = upper ? 1 - i / 14 : .35

@@ -1,9 +1,11 @@
+import {casePage, cases} from './case.js'
 import {supabaseKey, supabaseUrl} from './config.js'
+import {motion} from './motion.js'
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)]
 const reduced = matchMedia('(prefers-reduced-motion:reduce)').matches
 
-const projects = $$('#gallery .project').map(b => ({title: b.querySelector('.title').textContent, text: b.dataset.text, image: b.querySelector('img').getAttribute('src')}))
+const projects = $$('.case').map(c => ({title: c.querySelector('h3').textContent, text: c.querySelector('p').textContent, image: c.querySelector('img').getAttribute('src')}))
 const goals = $$('.options button').map(b => ({name: b.textContent, plan: b.dataset.plan, image: b.dataset.image}))
 
 // --- menu ---
@@ -16,7 +18,8 @@ addEventListener('pointerdown', e => { if (!e.target.closest('header')) menu(fal
 
 // --- dialog ---
 const modal = $('dialog'), article = modal.querySelector('article')
-function show(html) {
+function show(html, wide = false) {
+  modal.classList.toggle('wide', wide)
   article.innerHTML = html
   article.querySelector('h2').id = 'dialog-title'
   if (!modal.open) modal.showModal()
@@ -26,24 +29,15 @@ modal.querySelector('.close').onclick = () => modal.close()
 modal.onclick = e => { if (e.target === modal) modal.close() }
 
 function openProject(i) {
-  const p = projects[i]
-  show(`<h2>${p.title}</h2><img src="${p.image}" alt="" width="1536" height="1024"><p>${p.text}</p><button type="button" class="pill">ابدأ مشروعًا مشابهًا</button>`)
-  article.querySelector('.pill').onclick = () => {
-    modal.close(); choose(i === 1 ? 1 : 0)
+  const next = (i + 1) % projects.length
+  show(casePage(projects[i], i, projects[next]), true)
+  article.querySelector('[data-next]').onclick = () => { openProject(next); modal.querySelector('.close').focus() }
+  article.querySelector('[data-similar]').onclick = () => {
+    modal.close(); choose(cases[i].goal)
     $('#finder').scrollIntoView({behavior: reduced ? 'auto' : 'smooth'})
   }
 }
-$$('#gallery .project').forEach((b, i) => { b.onclick = () => openProject(i) })
-
-// --- filters ---
-const filters = $$('.filters button'), cards = $$('#gallery .project')
-filters.forEach((b, i) => {
-  b.onclick = () => {
-    filters.forEach(x => x.setAttribute('aria-pressed', x === b))
-    cards.forEach((c, j) => { c.hidden = i > 0 && j !== i - 1; c.classList.add('in') })
-    if (!reduced) cards.filter(c => !c.hidden).forEach((c, j) => c.animate([{opacity: 0, transform: 'translateY(24px)'}, {opacity: 1, transform: 'none'}], {duration: 700, delay: j * 80, easing: 'cubic-bezier(.2,.7,.2,1)', fill: 'backwards'}))
-  }
-})
+$$('[data-project]').forEach((b, i) => { b.onclick = () => openProject(i) })
 
 // --- project finder ---
 let selected = 0
@@ -127,6 +121,7 @@ if (!reduced) {
     })
   }, {rootMargin: '0px 0px -8% 0px'})
   $$('.reveal').forEach(n => seen.observe(n))
+  motion({openProject})
   import('./cinema.js').then(m => m.cinema({projects, openProject})).catch(e => {
     document.documentElement.classList.add('static')   // plain hero, no scroll track
     console.warn('Miqnaas: static hero', e)
