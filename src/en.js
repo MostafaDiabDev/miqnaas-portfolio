@@ -149,4 +149,5 @@ export const en = {
   'اقرأ المقال': 'Read the article',
   'قبل وبعد': 'Before and after',
   'الصفحة غير موجودة': 'Page not found',
+  'المعاينة لا ترسل الطلبات.': 'A preview does not send briefs.',
 }

@@ -24,7 +24,7 @@ export function motion({openProject, hover = true}) {
   }
 
   function measure() {
-    const bar = header.offsetHeight
+    const bar = getComputedStyle(header).position === 'sticky' ? header.offsetHeight : 0
     root.style.setProperty('--bar', bar + 'px')
     page = max(1, root.scrollHeight - innerHeight)
     for (const t of tracks) {

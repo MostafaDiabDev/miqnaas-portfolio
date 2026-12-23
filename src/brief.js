@@ -12,7 +12,7 @@ function send(data) {
 }
 
 /** Fills `host` with the brief. `form` comes from readForm(); `chosen` is the goal picked on the page. */
-export function brief(host, {form: config, chosen, close, cue}) {
+export function brief(host, {form: config, chosen, close, cue, preview = false}) {
   const own = list => list.map(x => x[lang] || x.ar), request = crypto.randomUUID()     // one id per brief: a retry is stored once
   const choices = (name, type, list, picked = -1) => make('div', {className: 'picks'}, ...list.map((text, i) =>
     make('label', {}, make('input', {type, name, value: text, checked: i === picked}), make('span', {textContent: text}))))
@@ -63,6 +63,7 @@ export function brief(host, {form: config, chosen, close, cue}) {
     const data = Object.fromEntries(new FormData(form))
     data.request = request
     data.scope = picked('scope').join(lang === 'en' ? ', ' : '، ')
+    if (preview) return say(t('المعاينة لا ترسل الطلبات.'))
     next.disabled = true; status.hidden = true
     try {
       const response = await send(data)

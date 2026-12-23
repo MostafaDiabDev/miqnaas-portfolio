@@ -196,22 +196,22 @@ ${c.button(f.label, f.link, 'pill big reveal')}
 }
 const original = {ember: '#ff582b', rust: '#923516', night: '#090909', paper: '#f8f6f1', stone: '#e9e6df', ink: '#181817', font: 'Alexandria', scale: 100, text: 17, gutter: 5, space: 7, radius: 8, pill: 40}
 /** Only checked values become CSS, and only when they differ from the approved design. */
-export function themeCss(theme = {}) {
-  const out = []
+export function themeCss(theme = {}, header = {}) {
+  const out = [], loose = header.sticky === false ? 'body>header{position:relative}' : ''
   for (const k of ['ember', 'rust', 'night', 'paper', 'stone', 'ink']) if (/^#[0-9a-f]{6}$/i.test(theme[k] || '') && theme[k].toLowerCase() !== original[k]) out.push(`--${k}:${theme[k]}`)
   const number = (k, css) => { const v = Number(theme[k]); if (theme[k] !== undefined && Number.isFinite(v) && v !== original[k]) out.push(css(v)) }
   number('scale', v => `--scale:${v / 100}`); number('text', v => `--text:${v}px`); number('gutter', v => `--gutter:max(${v}vw,env(safe-area-inset-left),env(safe-area-inset-right))`)
   number('space', v => `--space:${v}vw`); number('radius', v => `--radius:${v}px`); number('pill', v => `--pill:${v}px`)
   if (theme.font === 'Inter') out.push('--font:Inter,Alexandria,Arial,sans-serif')
-  return out.length ? `:root{${out.join(';')}}` : ''
+  return (out.length ? `:root{${out.join(';')}}` : '') + loose
 }
 
 // ---------------------------------------------------------------- detail pages
 /** Case page, used in the full-screen dialog and as its own page. */
-export function renderCase(p, c, next) {
+export function renderCase(p, c, next, alone = false) {
   const cover = c.file(p.cover), index = c.list('project').findIndex(x => x.key === p.key)
   const story = [['التحدي', p.challenge], ['الاستراتيجية', p.strategy], ['الحل', p.solution]].filter(([, v]) => c.t(v)), client = p.client && c.find('client', p.client)
-  return html`<div class="case-hero">${c.img(p.cover, {eager: true, style: `object-position:${focus(p)}`})}<div><small>${no(Math.max(0, index))} / ${p.concept !== false ? 'CONCEPT' : 'PROJECT'}</small><h2>${c.t(p.title)}</h2></div></div>
+  return html`<div class="case-hero">${c.img(p.cover, {eager: true, style: `object-position:${focus(p)}`})}<div><small>${no(Math.max(0, index))} / ${p.concept !== false ? 'CONCEPT' : 'PROJECT'}</small>${alone ? html`<h1>${c.t(p.title)}</h1>` : html`<h2>${c.t(p.title)}</h2>`}</div></div>
 <div class="case-body">
 ${p.scope?.length ? html`<ul class="chips rise">${p.scope.map(x => html`<li>${c.t(x.text)}</li>`)}</ul>` : ''}
 <p class="lead rise">${c.t(p.lead)}</p>
@@ -229,7 +229,7 @@ ${p.concept !== false ? html`<p class="fine rise">${c.ui('نموذج تصوّر�
 /** The <main> of any public page. */
 export function renderMain(kind, item, c) {
   if (kind === 'page') return renderBlocks(item.blocks, c)
-  if (kind === 'project') { const all = c.list('project'), i = all.findIndex(x => x.key === item.key); return html`<div class="case-page">${renderCase(item, c, all[(i + 1) % (all.length || 1)])}</div>` }
+  if (kind === 'project') { const all = c.list('project'), i = all.findIndex(x => x.key === item.key); return html`<div class="case-page">${renderCase(item, c, all[(i + 1) % (all.length || 1)], true)}</div>` }
   return html`<article class="reading"><h1>${c.t(item.title)}</h1><p class="lead">${c.t(item.summary)}</p>${item.image && c.img(item.image, {eager: true})}<div class="prose">${rich(c.t(item.body), c)}</div>${item.points?.length ? html`<ul class="chips">${item.points.map(x => html`<li>${c.t(x.text)}</li>`)}</ul>` : ''}${c.button({ar: 'ابدأ مشروعك', en: 'Start a project'}, 'brief', 'pill big')}</article>`
 }
 /** Title, description and sharing data of a page. */

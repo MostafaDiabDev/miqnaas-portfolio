@@ -9,7 +9,7 @@ const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAl
 const page = document.documentElement, reduced = matchMedia('(prefers-reduced-motion:reduce)').matches
 const root = page.dataset.root || '', baked = JSON.parse($('#site-data').textContent)
 let site = baked, route = page.dataset.kind ? {kind: page.dataset.kind, key: page.dataset.key} : null
-const view = () => context(site, {locale: lang, root, home: route?.key === 'home' && route.kind === 'page', storage: storageRoot})
+const view = () => context(site, {locale: lang, root, home: route?.key === 'home' && route.kind === 'page', storage: storageRoot, blobs: site.blobs})
 
 // ---------------------------------------------------------------- newer content
 const sections = {projects: 'project', services: 'service', insights: 'article'}
@@ -26,11 +26,13 @@ function swap(newer) {
   site = newer; route ||= find(newer)
   const item = route && site.items[route.kind]?.find(x => x.key === route.key)
   if (!item) { site = before; route = was; if (!was) show404(); return }
-  const c = view(), m = meta(route.kind, item, c), css = themeCss(site.theme), other = $('.lang')?.getAttribute('href')
+  const c = view(), m = meta(route.kind, item, c), css = themeCss(site.theme, site.header)
+  const other = context(site, {locale: lang === 'en' ? 'ar' : 'en', root}).url(route.kind, item)
   $('header').innerHTML = renderHeader(site.header, site.theme, c, {href: other}); $('footer').innerHTML = renderFooter(site.footer, site.theme, c)
   $('main').innerHTML = renderMain(route.kind, item, c)
   $('#theme').textContent = css
   if (m.title) document.title = m.title
+  $('.skip').textContent = t('تخطَّ إلى المحتوى'); $('.close').firstChild.data = t('إغلاق') + ' '; $('.disc').textContent = t('شاهد')     // 404.html starts in Arabic
 }
 
 // ---------------------------------------------------------------- dialog
@@ -71,7 +73,7 @@ function choose(i) {
 async function openBrief() {
   const {brief} = await import('./brief.js')
   show('<h2></h2>', true)
-  brief(article, {form, chosen: selected, cue, close: () => modal.close()})
+  brief(article, {form, preview: Boolean(page.dataset.preview), chosen: selected, cue, close: () => modal.close()})
 }
 // One listener for everything the renderer may draw, now or later.
 document.addEventListener('click', e => {
@@ -169,7 +171,8 @@ function start(s) {
 }
 // Give newer content a short head start before anything moves; after that the baked page stands.
 const late = ms => new Promise(r => setTimeout(r, ms, null))
-Promise.all([Promise.race([published(), late(route ? 1500 : 6000)]), Promise.race([settings(), late(1500)])]).then(([newer, s]) => {
+// The studio's preview page brings its own content and must not be replaced by the public one.
+Promise.all([page.dataset.preview ? null : Promise.race([published(), late(route ? 1500 : 6000)]), Promise.race([settings(), late(1500)])]).then(([newer, s]) => {
   try { if (newer && newer.stamp !== baked.stamp) swap(newer); else if (!route) { route = find(baked); if (route) swap(baked); else show404() } } catch (e) { console.warn('Miqnaas: kept the built page', e) }
-  start(s)
+  start(s || baked.settings)
 })

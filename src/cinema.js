@@ -38,7 +38,7 @@ export function cinema({tiles: landing, openProject, quality: wanted = 'auto'}) 
     if (next !== goal) { goal = next; schedule() }
   }
   function resize() {
-    const bar = document.querySelector('header').offsetHeight
+    const header = document.querySelector('header'), bar = getComputedStyle(header).position === 'sticky' ? header.offsetHeight : 0
     wrap.style.setProperty('--bar', bar + 'px')
     W = screen.clientWidth; H = screen.clientHeight; S = min(stage.offsetWidth, stage.offsetHeight, H)
     cx = stage.offsetLeft + stage.offsetWidth / 2; cy = stage.offsetTop + stage.offsetHeight / 2

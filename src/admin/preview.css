@@ -1,0 +1,12 @@
+/* Builder canvas only: outlines and typing. The page itself uses the public styles. */
+.editing [data-block]{cursor:pointer}
+.editing [data-block]:not(.block):hover,.editing .block:hover>*{outline:2px solid #ff582b88;outline-offset:-2px}
+.editing [data-block].picked:not(.block),.editing .block.picked>*{outline:3px solid #ff582b;outline-offset:-3px}
+.editing [data-block].hide{display:block!important;opacity:.3}
+.editing .tablet-hide,.editing .mobile-hide{display:revert!important;opacity:.3}
+.editing [data-edit]{cursor:text;min-width:2em;min-height:1em}
+.editing [data-edit]:empty:before{content:'…';opacity:.5}
+.editing [data-edit]:focus{outline:2px dashed currentColor;outline-offset:6px}
+.editing .reveal{opacity:1!important;transform:none!important}
+.editing .unknown{padding:40px;background:#a3240a;color:#fff}
+.editing header{position:relative}

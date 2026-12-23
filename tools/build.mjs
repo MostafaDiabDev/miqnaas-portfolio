@@ -1,14 +1,17 @@
 // Static site: published content (or the bundled seed) -> HTML in both languages, plus the dashboard.
 //   node tools/build.mjs [folder]     CMS=off uses only content/seed.mjs, for repeatable builds
+//   SUPABASE_URL, SUPABASE_KEY and SITE_URL point a build at another project, such as a staging copy
 import {build} from 'esbuild'
 import {cp, mkdir, readFile, readdir, writeFile} from 'node:fs/promises'
 import {rows as seed} from '../content/seed.mjs'
-import {supabaseKey, supabaseUrl} from '../src/config.js'
+import * as config from '../src/config.js'
 import {en} from '../src/en.js'
 import {context, html, meta, renderFooter, renderHeader, renderMain, siteFrom, themeCss} from '../src/studio/render.js'
 
-const out = process.argv[2] || 'dist', site = 'https://mostafadiabdev.github.io/miqnaas-portfolio/'
-const shared = {bundle: true, format: 'esm', minify: true, target: ['es2022', 'safari16'], external: ['*.woff2'], legalComments: 'none'}
+const supabaseUrl = process.env.SUPABASE_URL || config.supabaseUrl, supabaseKey = process.env.SUPABASE_KEY || config.supabaseKey
+const out = process.argv[2] || 'dist', site = process.env.SITE_URL || 'https://mostafadiabdev.github.io/miqnaas-portfolio/'
+const connection = {name: 'connection', setup(b) { b.onLoad({filter: /src[\\/]config\.js$/}, () => ({contents: `export const supabaseUrl = ${JSON.stringify(supabaseUrl)}, supabaseKey = ${JSON.stringify(supabaseKey)}`})) }}
+const shared = {bundle: true, format: 'esm', minify: true, target: ['es2022', 'safari16'], external: ['*.woff2'], legalComments: 'none', plugins: [connection]}
 const arabic = /[\u0600-\u06ff]/
 
 async function content() {
@@ -20,7 +23,12 @@ async function content() {
     return [`bundled content (CMS answered ${response.status})`, seed]
   } catch (e) { return [`bundled content (CMS not reached: ${e.message})`, seed] }
 }
-const [from, rows] = await content(), cms = siteFrom(rows)
+/** Motion, sound and form choices as they are now, so a page starts right even before it can ask for newer ones. */
+async function choices() {
+  if (process.env.CMS === 'off' || !supabaseUrl) return null
+  try { const r = await fetch(supabaseUrl.replace(/\/$/, '') + '/rest/v1/site_settings?select=*', {headers: {apikey: supabaseKey}, signal: AbortSignal.timeout(15000)}); return r.ok ? (await r.json())[0] || null : null } catch { return null }
+}
+const [[from, rows], settings] = await Promise.all([content(), choices()]), cms = siteFrom(rows)
 
 // ---------------------------------------------------------------- page shell
 const template = await readFile('src/index.html', 'utf8')
@@ -44,7 +52,7 @@ const storage = supabaseUrl.replace(/\/$/, '')
 function dataFor() {
   const items = {project: cms.items.project || [], client: cms.items.client || [], page: (cms.items.page || []).map(({id, key, slug, title}) => ({id, key, slug, title}))}
   const text = JSON.stringify(items), used = Object.fromEntries(Object.entries(cms.media).filter(([id]) => text.includes(id)))
-  return JSON.stringify({items, media: used, stamp: cms.stamp}).replace(/</g, '\\u003c')
+  return JSON.stringify({items, media: used, stamp: cms.stamp, settings}).replace(/</g, '\\u003c')
 }
 const data = dataFor()
 
@@ -75,7 +83,7 @@ ${m.description && html`<meta name="description" content="${m.description}">
     header: renderHeader(cms.header, cms.theme, c, {href: root + slash(there) || './'}), main: renderMain(kind, item, c), footer: renderFooter(cms.footer, cms.theme, c)}), m.noindex]
 }
 function fill(text, {root, attributes, tags, icon, header, main, footer}) {
-  const parts = {'@page@': attributes, '<!--meta-->': tags, '<!--theme-->': themeCss(cms.theme), '<!--header-->': `\n${header}\n`, '<!--main-->': `\n${main}\n`, '<!--footer-->': `\n${footer}\n`, '<!--data-->': data}
+  const parts = {'@page@': attributes, '<!--meta-->': tags, '<!--theme-->': themeCss(cms.theme, cms.header), '<!--header-->': `\n${header}\n`, '<!--main-->': `\n${main}\n`, '<!--footer-->': `\n${footer}\n`, '<!--data-->': data}
   // The shell's own files move with the folder; content already has the right paths.
   text = text.replace(/((?:src|href)=")(?!https?:|#|\.)([^"<]+)"/g, `$1${root}$2"`)
   if (icon) text = text.replace(/<link rel="icon"[^>]*>/, `<link rel="icon" href="${icon}">`)
@@ -102,7 +110,7 @@ for (const kind of ['page', 'project', 'service', 'article']) for (const item of
 await writeFile(out + '/sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${index.map(([loc, ar, eng]) => `<url><loc>${loc}</loc><xhtml:link rel="alternate" hreflang="ar" href="${ar}"/><xhtml:link rel="alternate" hreflang="en" href="${eng}"/></url>`).join('\n')}\n</urlset>\n`)
 // GitHub Pages serves 404.html for unknown addresses. It shows pages published after this build.
 const base = new URL(site).pathname, blank = context(cms, {root: base, storage})
-await writeFile(out + '/404.html', fill(shell.ar, {root: base, attributes: ` data-root="${base}"`, tags: '<title>Miqnaas</title>\n<meta name="robots" content="noindex">', header: renderHeader(cms.header, cms.theme, blank, {href: base + 'en/'}), main: '', footer: renderFooter(cms.footer, cms.theme, blank)}))
+await writeFile(out + '/404.html', fill(shell.ar, {root: base, attributes: ` data-root="${base}"`, tags: `<title>Miqnaas</title>\n<meta name="robots" content="noindex">\n<script>if(location.pathname.startsWith(${JSON.stringify(base + 'en/')})){document.documentElement.lang='en';document.documentElement.dir='ltr'}</script>`, header: renderHeader(cms.header, cms.theme, blank, {href: base + 'en/'}), main: '', footer: renderFooter(cms.footer, cms.theme, blank)}))
 for (const file of (await readdir('src/admin')).filter(f => f.endsWith('.html'))) await cp('src/admin/' + file, `${out}/admin/${file}`)
 await build({...shared, entryPoints: ['src/app.js', 'src/styles.css', 'src/sections.css', 'src/blocks.css'], outdir: out, splitting: true, chunkNames: 'cinema-[hash]'})
 await build({...shared, entryPoints: ['src/admin/admin.js', 'src/admin/preview.js', 'src/admin/admin.css', 'src/admin/preview.css'].filter(f => !process.env.SITE_ONLY || /admin\.css$/.test(f)), outdir: out + '/admin', splitting: true, chunkNames: 'studio-[hash]'})

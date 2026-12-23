@@ -522,7 +522,12 @@ language sql security definer set search_path = '' as $$ select public.send_enqu
 -- ---------------------------------------------------------------- 9. settings and users
 alter table public.site_settings add column if not exists form jsonb check (form is null or (jsonb_typeof(form) = 'object' and char_length(form::text) <= 20000));
 alter table public.site_settings add column if not exists motion jsonb check (motion is null or (jsonb_typeof(motion) = 'object' and char_length(motion::text) <= 2000));
+alter table public.site_settings add column if not exists version integer not null default 1;
 grant update (form, motion) on public.site_settings to authenticated;
+-- The version grows on every change, so an older open screen cannot overwrite a newer save.
+create or replace function private.count_settings() returns trigger language plpgsql set search_path = '' as $$
+begin new.version := old.version + 1; return new; end $$;
+create or replace trigger count_settings before update on public.site_settings for each row execute function private.count_settings();
 create or replace function private.log_settings() returns trigger language plpgsql security definer set search_path = '' as $$
 begin perform private.log('update', 'settings', null); return null; end $$;
 create or replace trigger log_settings after update on public.site_settings for each row execute function private.log_settings();
@@ -577,7 +582,7 @@ create policy "studio read" on public.lead_notes for select to authenticated usi
 grant select on public.published_content to anon;
 create policy "studio read" on public.published_content for select to anon, authenticated using (true);
 
-grant insert (user_id, display_name), update (display_name) on public.profiles to authenticated;
+grant insert (user_id, display_name), update (user_id, display_name) on public.profiles to authenticated;
 drop policy if exists "own profile add" on public.profiles; drop policy if exists "own profile change" on public.profiles;
 create policy "own profile add" on public.profiles for insert to authenticated with check (user_id = (select auth.uid()) and (select private.my_role()) is not null);
 create policy "own profile change" on public.profiles for update to authenticated using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
