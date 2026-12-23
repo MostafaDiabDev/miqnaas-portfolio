@@ -9,7 +9,7 @@ Nothing here has been done on production. Each step marked **approve** needs the
 3. Deploy `studio-api` and `lead-alert` to that project, both with `--no-verify-jwt` (each checks its caller itself). Set `STUDIO_ORIGINS` to the staging address.
 4. Cloudflare: create an account and an API token with the template "Edit Cloudflare Workers". `npx wrangler kv namespace create CONTENT --env staging`; put the id and the workers.dev address in `wrangler.jsonc`.
 5. GitHub, Settings, Environments: create `staging` and `production`. Add the secret `CLOUDFLARE_API_TOKEN` and the variable `CLOUDFLARE_ACCOUNT_ID`. On `production`, add yourself as a required reviewer.
-6. Actions, Release server, staging.
+6. Push the branch to `staging`. Once this is on `main`: Actions, Release server, staging.
 
 ## AI Connect (per environment)
 

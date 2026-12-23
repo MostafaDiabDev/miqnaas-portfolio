@@ -4,6 +4,10 @@
 name: Release server
 
 on:
+  # GitHub shows the manual button only once this file is on main. Until then, and for trying a branch,
+  # pushing it to "staging" releases it to staging. Production can only be started by hand, from main.
+  push:
+    branches: [staging]
   workflow_dispatch:
     inputs:
       target:
@@ -16,7 +20,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: release-${{ inputs.target }}
+  group: release-${{ inputs.target || 'staging' }}
 
 jobs:
   tests:
