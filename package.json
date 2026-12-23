@@ -7,14 +7,18 @@
     "media": "node tools/build_media.mjs",
     "wing": "python3 tools/build_wing.py",
     "depth": "python3 tools/build_depth.py",
-    "preview": "npm run build && npx --yes serve dist"
+    "preview": "npm run build && npx --yes serve dist",
+    "seed": "node tools/build_seed_sql.mjs",
+    "test": "node --test tests/database.test.mjs tests/render.test.mjs tests/operations.test.mjs",
+    "test:e2e": "node tests/e2e/build.mjs && node --test --test-concurrency=3 tests/e2e/"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.121.0",
     "three": "0.160.0"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.4",
     "esbuild": "^0.25.0",
-    "sharp": "^0.34.0"
+    "sharp": "^0.35.6"
   }
 }

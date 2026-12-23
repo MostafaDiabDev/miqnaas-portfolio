@@ -5,24 +5,24 @@
 [dir=ltr]{--dir:-1}
 *{box-sizing:border-box}
 html{scroll-behavior:smooth;scroll-padding-top:80px;-webkit-text-size-adjust:100%;text-size-adjust:100%}
-body{margin:0;background:var(--night);color:#faf8f3;font:17px/1.8 Alexandria,Arial,sans-serif;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--night);color:#faf8f3;font:var(--text,17px)/1.8 Alexandria,Arial,sans-serif;-webkit-tap-highlight-color:transparent}
 button,a,input,textarea{font:inherit;color:inherit}
 a{text-decoration:none}
 button{background:none;border:0;cursor:pointer;padding:0}
 a,button,summary{transition:color var(--fast) var(--ease),background-color var(--fast) var(--ease),transform var(--fast) var(--ease)}
 :focus-visible{outline:3px solid var(--ember);outline-offset:4px}
-#impact :focus-visible,.pill:focus-visible{outline-color:currentColor}
+:is(#impact,.b-impact) :focus-visible,.pill:focus-visible{outline-color:currentColor}
 .pill:focus-visible{outline:3px solid var(--ember);outline-offset:4px}
 [hidden]{display:none!important}
 .skip{position:fixed;top:8px;inset-inline-start:8px;z-index:20;background:#fff;color:#000;padding:10px 20px;border-radius:30px;opacity:0;pointer-events:none}
 .skip:focus{opacity:1;pointer-events:auto}
 
-header{position:sticky;top:0;background:#090909f7;z-index:5;padding:16px var(--gutter);display:flex;align-items:center;justify-content:space-between;gap:2vw}
+header{position:sticky;top:0;background:color-mix(in srgb,var(--night) 97%,transparent);z-index:5;padding:16px var(--gutter);display:flex;align-items:center;justify-content:space-between;gap:2vw}
 nav{display:flex;align-items:center;gap:2vw;font-size:15px}
 nav a{padding:8px 4px}
 header .logo{display:inline-flex;align-items:center;min-height:44px}
 .logo{font:600 40px/1.2 Inter,Arial,sans-serif;letter-spacing:-.045em;direction:ltr}
-.pill{display:inline-flex;align-items:center;gap:14px;min-height:44px;padding:8px 36px;background:var(--ember);color:#000;font-weight:700;font-size:15px;border-radius:40px}
+.pill{display:inline-flex;align-items:center;gap:14px;min-height:44px;padding:8px 36px;background:var(--ember);color:#000;font-weight:700;font-size:15px;border-radius:var(--pill,40px)}
 .pill i{font-style:normal;transition:transform var(--fast) var(--ease)}
 #sound{display:flex;align-items:center;justify-content:center;gap:3px;width:44px;height:44px;margin-inline-start:auto}
 #sound i{width:3px;height:16px;border-radius:2px;background:currentColor;transform:scaleY(.22);transition:transform var(--fast) var(--ease)}
@@ -34,7 +34,7 @@ header .logo{display:inline-flex;align-items:center;min-height:44px}
 #toggle{display:none;min-height:44px;padding:0 10px;font-size:15px}
 @media(hover:hover){
 nav a:hover,summary:hover,footer a:hover{color:var(--ember)}
-#services summary:hover,#faq summary:hover,#journal summary:hover{color:var(--rust)}
+:is(#services,.b-services) summary:hover,:is(#faq,.b-faq) summary:hover,:is(#journal,.b-journal) summary:hover{color:var(--rust)}
 .pill:hover{background:#fff;transform:translateY(-3px)}
 .copy .pill:hover{background:var(--ember)}
 .pill:hover i{transform:translateX(calc(-6px*var(--dir)))}
@@ -46,7 +46,8 @@ nav a:hover,summary:hover,footer a:hover{color:var(--ember)}
 .copy{width:49%;padding:4vw var(--gutter)}
 small{font:600 14px Inter,Arial,sans-serif;letter-spacing:.06em;color:var(--ember);direction:ltr;display:block;text-align:right}
 [dir=ltr] small{text-align:left}
-h1{font-size:5.1vw;line-height:1.48;margin:22px 0}
+h1,h2,h3,.idea p,.lead,.name{font-family:var(--font,Alexandria,Arial,sans-serif)}
+h1{font-size:calc(5.1vw*var(--scale,1));line-height:1.48;margin:22px 0}
 em{display:block;font-style:normal;font-size:1.14em;color:var(--ember)}
 p{margin:16px 0 28px}
 .copy p{font-size:clamp(17px,1.5vw,30px);color:#ccc;text-wrap:balance}
@@ -59,10 +60,10 @@ p{margin:16px 0 28px}
 .strip ul{display:flex;flex-wrap:wrap;margin:0;padding:0;list-style:none;font-weight:700;font-size:clamp(15px,2vw,38px)}
 .strip li+li:before{content:'·';margin:0 1em}
 
-section,footer{padding:7vw var(--gutter)}
+section,footer{padding:var(--space,7vw) var(--gutter)}
 section{background:var(--paper);color:var(--ink)}
 section:nth-of-type(even){background:var(--stone)}
-h2{font-size:clamp(30px,4vw,84px);line-height:1.5;margin:15px 0 32px;text-wrap:balance}
+h2{font-size:calc(clamp(30px,4vw,84px)*var(--scale,1));line-height:1.5;margin:15px 0 32px;text-wrap:balance}
 section small{text-align:left;color:var(--rust)}
 [dir=ltr] section small{text-align:right}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:32px}
@@ -75,10 +76,10 @@ details[open] summary:after{transform:rotate(90deg);background-size:0 2px,2px 10
 details p{max-width:750px;margin-top:0}
 @supports(interpolate-size:allow-keywords){details{interpolate-size:allow-keywords}details::details-content{height:0;overflow:clip;transition:height .5s var(--ease),content-visibility .5s allow-discrete}details[open]::details-content{height:auto}}
 
-section#finder{background:var(--night);color:#fff}
-#finder small{color:var(--ember)}
-#finder .grid{align-items:start}
-.options button{display:block;width:100%;text-align:start;background:#202020;margin-bottom:12px;border-radius:10px;padding:18px}
+section:is(#finder,.b-finder){background:var(--night);color:#fff}
+:is(#finder,.b-finder) small{color:var(--ember)}
+:is(#finder,.b-finder) .grid{align-items:start}
+.options button{display:block;width:100%;text-align:start;background:#202020;margin-bottom:12px;border-radius:var(--radius,10px);padding:18px}
 .options [aria-pressed=true]{background:var(--ember)!important;color:#000;font-weight:700}
 #match img,dialog img{display:block;width:100%;height:auto;aspect-ratio:1.9;object-fit:cover}
 #match p{margin:16px 0 18px}
@@ -92,7 +93,7 @@ dialog[open]{animation:enter .5s var(--ease)}
 dialog h2{font-size:26px;margin:4px 0 16px}
 .close{min-height:44px;padding:0 4px}
 label{display:block;margin:12px 0}
-input,textarea{display:block;background:#292929;border:1px solid #8a8a8a;width:100%;padding:12px;margin-top:4px;border-radius:8px}
+input,textarea{display:block;background:#292929;border:1px solid #8a8a8a;width:100%;padding:12px;margin-top:4px;border-radius:var(--radius,8px)}
 dialog .pill{margin-top:8px}
 .pill:disabled{opacity:.5;cursor:progress}
 .trap{display:none}
@@ -137,7 +138,7 @@ h1{font-size:10.7vw;margin:15px 0}
 .strip li+li:before{margin:0 .7em}
 .grid{grid-template-columns:1fr;gap:24px}
 section,footer{padding-top:56px;padding-bottom:56px}
-#finder .grid{gap:12px}
+:is(#finder,.b-finder) .grid{gap:12px}
 small{font-size:12px}
 footer{padding-bottom:max(32px,env(safe-area-inset-bottom))}
 input,textarea{font-size:16px}

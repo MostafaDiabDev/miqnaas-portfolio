@@ -1,42 +1,35 @@
 // The guided brief: five short steps in one form, sent to the dashboard.
 import {supabaseKey, supabaseUrl} from './config.js'
 import {lang, t} from './i18n.js'
-import {settings} from './settings.js'
-
-const scopes = ['استراتيجية العلامة', 'هوية بصرية كاملة', 'موقع تعريفي', 'متجر إلكتروني', 'تطبيق أو منصة', 'تصوير ومحتوى', 'حملات تسويق']
-const times = ['خلال شهر', 'من شهر إلى 3 أشهر', 'من 3 إلى 6 أشهر', 'الموعد مرن']
-const budgets = ['لدي ميزانية محددة', 'الميزانية مرنة', 'أحتاج تقديرًا منكم']
 
 const make = (tag, props = {}, ...children) => { const n = Object.assign(document.createElement(tag), props); n.append(...children); return n }
 
 function send(data) {
   const body = {sender_name: data.name, sender_email: data.email, project_goal: data.goal, body: data.message, trap: data.trap,
-    answers: {scope: data.scope, timeline: data.timeline, budget: data.budget, company: data.company, language: lang}}
+    answers: {request_id: data.request, scope: data.scope, timeline: data.timeline, budget: data.budget, company: data.company, language: lang}}
   return fetch(supabaseUrl.replace(/\/$/, '') + '/rest/v1/rpc/send_enquiry', {method: 'POST',
     headers: {'Content-Type': 'application/json', apikey: supabaseKey}, body: JSON.stringify(body), signal: AbortSignal.timeout(15000)})
 }
 
-/** Fills `host` with the brief. `goals` are the finder's options, `chosen` the current one. */
-export function brief(host, {goals, chosen, close, cue}) {
+/** Fills `host` with the brief. `form` comes from readForm(); `chosen` is the goal picked on the page. */
+export function brief(host, {form: config, chosen, close, cue, preview = false}) {
+  const own = list => list.map(x => x[lang] || x.ar), request = crypto.randomUUID()     // one id per brief: a retry is stored once
   const choices = (name, type, list, picked = -1) => make('div', {className: 'picks'}, ...list.map((text, i) =>
     make('label', {}, make('input', {type, name, value: text, checked: i === picked}), make('span', {textContent: text}))))
   const field = (text, props, tag = 'input') => make('label', {className: 'field'}, text, make(tag, props))
   const step = (title, hint, ...rest) => make('fieldset', {}, make('legend', {}, make('span', {tabIndex: -1, textContent: title})), ...(hint ? [make('p', {className: 'hint', textContent: hint})] : []), ...rest)
 
-  const money = choices('budget', 'radio', budgets.map(t))
   const steps = [
-    step(t('ما هدفك الأول؟'), '', choices('goal', 'radio', goals.map(g => g.name), chosen)),
-    step(t('ماذا تحتاج؟'), t('اختر كل ما ينطبق.'), choices('scope', 'checkbox', scopes.map(t))),
-    step(t('متى تريد الإطلاق؟'), '', choices('timeline', 'radio', times.map(t))),
-    step(t('ما الميزانية المتوقعة؟'), t('تساعدنا على اقتراح ما يناسبك.'), money),
+    step(t('ما هدفك الأول؟'), '', choices('goal', 'radio', own(config.goals), chosen < config.goals.length ? chosen : -1)),
+    step(t('ماذا تحتاج؟'), t('اختر كل ما ينطبق.'), choices('scope', 'checkbox', own(config.scopes))),
+    step(t('متى تريد الإطلاق؟'), '', choices('timeline', 'radio', own(config.timelines))),
+    step(t('ما الميزانية المتوقعة؟'), t('تساعدنا على اقتراح ما يناسبك.'), choices('budget', 'radio', own(config.budgets))),
     step(t('كيف نتواصل معك؟'), '', make('div', {className: 'fields'},
       field(t('الاسم'), {name: 'name', required: true, autocomplete: 'name', maxLength: 120}),
       field(t('البريد الإلكتروني'), {name: 'email', type: 'email', required: true, autocomplete: 'email', maxLength: 200, dir: 'ltr'}),
-      field(t('الشركة أو العلامة (اختياري)'), {name: 'company', autocomplete: 'organization', maxLength: 120}),
-      field(t('احكي لنا أكثر (اختياري)'), {name: 'message', rows: 3, maxLength: 1500}, 'textarea'))),
+      ...(config.company === 'hidden' ? [] : [field(t(config.company === 'required' ? 'الشركة أو العلامة' : 'الشركة أو العلامة (اختياري)'), {name: 'company', required: config.company === 'required', autocomplete: 'organization', maxLength: 120})]),
+      ...(config.message === 'hidden' ? [] : [field(t(config.message === 'required' ? 'احكي لنا أكثر' : 'احكي لنا أكثر (اختياري)'), {name: 'message', required: config.message === 'required', rows: 3, maxLength: 1500}, 'textarea')]))),
   ]
-  // Budget ranges written in the dashboard replace the general answers.
-  settings().then(s => { const own = s.budgets?.[lang]; if (own?.length) money.replaceChildren(...choices('budget', 'radio', own).children) })
 
   const back = make('button', {type: 'button', className: 'quiet', textContent: t('السابق')}), next = make('button', {className: 'pill big'})
   const count = make('p', {className: 'count'}), status = make('p', {className: 'status', hidden: true}), summary = make('ul', {className: 'chips'})
@@ -68,7 +61,9 @@ export function brief(host, {goals, chosen, close, cue}) {
     if (name) return picked(name).length ? go(at + 1) : say(t('اختر إجابة للمتابعة.'))
     if (!form.reportValidity()) return
     const data = Object.fromEntries(new FormData(form))
+    data.request = request
     data.scope = picked('scope').join(lang === 'en' ? ', ' : '، ')
+    if (preview) return say(t('المعاينة لا ترسل الطلبات.'))
     next.disabled = true; status.hidden = true
     try {
       const response = await send(data)
@@ -76,7 +71,7 @@ export function brief(host, {goals, chosen, close, cue}) {
       if (!response.ok) throw Error(response.status)
       if (!form.isConnected) return
       const done = make('button', {type: 'button', className: 'pill big', textContent: t('العودة للموقع'), onclick: close})
-      host.replaceChildren(make('div', {className: 'brief done'}, make('h2', {id: 'dialog-title', textContent: t('وصلنا طلبك')}), make('p', {textContent: t('شكرًا لك، سنتواصل معك عبر البريد الإلكتروني.')}), done))
+      host.replaceChildren(make('div', {className: 'brief done'}, make('h2', {id: 'dialog-title', textContent: config.doneTitle[lang]}), make('p', {textContent: config.doneText[lang]}), done))
       done.focus(); cue('finale')
     } catch { say(t('تعذّر إرسال الطلب. تحقّق من الاتصال وحاول مرة أخرى.')) }      // answers stay in place
     finally { next.disabled = false }

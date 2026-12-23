@@ -105,7 +105,7 @@ export function studio(options = {}) {
     stop() {
       on = false
       master.gain.cancelScheduledValues(now()); master.gain.setTargetAtTime(0, now(), .06)
-      setTimeout(() => { if (!on) { audio?.pause(); ctx.suspend() } }, 450)
+      setTimeout(() => { if (!on && ctx.state !== 'closed') { audio?.pause(); ctx.suspend() } }, 450)
     },
     cue(name) {
       if (!on || ctx.state !== 'running' || now() - last < .09) return

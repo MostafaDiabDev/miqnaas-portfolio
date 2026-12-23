@@ -2,7 +2,7 @@
 import {supabaseKey, supabaseUrl} from './config.js'
 
 const root = supabaseUrl.replace(/\/$/, '')
-const defaults = {sound_enabled: true, sound_theme: 'titanium', sound_volume: 45, sound_track: null, budgets: {ar: [], en: []}}
+const defaults = {sound_enabled: true, sound_theme: 'titanium', sound_volume: 45, sound_track: null, budgets: {ar: [], en: []}, form: null, motion: null}
 let pending = null
 
 export const settings = () => pending ||= (async () => {

@@ -5,18 +5,20 @@ const {min, max, abs, exp} = Math
 const ease = (a, b, t) => { const f = max(0, min(1, (t - a) / (b - a))); return f * f * (3 - 2 * f) }
 const near = (value, goal, speed, snap) => { const next = value + speed * (goal - value); return abs(next - goal) < snap ? goal : next }
 
-export function cinema({projects, openProject}) {
+/** tiles: exactly three {key, title, image}. They are found by key, so order and content can change freely. */
+export function cinema({tiles: landing, openProject, quality: wanted = 'auto'}) {
   const hero = document.querySelector('.hero'), stage = hero.querySelector('#stage'), copy = hero.querySelector('.copy')
   const poster = stage.querySelector('.wing-poster')
   const small = matchMedia('(max-width:900px)').matches
-  const source = i => new URL(`${i + 1}${small ? '-sm' : ''}.webp`, import.meta.url).href
   const wrap = document.querySelector('.sequence'), screen = wrap.firstElementChild, gallery = screen.querySelector('.montage')
   const order = [2, 0, 1]
   for (const i of order) {
     const button = document.createElement('button')
     button.type = 'button'
-    button.innerHTML = `<img alt="" decoding="async" src="${source(i)}"><span dir="auto">${projects[i].title}</span>`
-    button.onclick = () => openProject(i)
+    const image = Object.assign(new Image(), {alt: '', decoding: 'async', src: landing[i].image}), title = document.createElement('span')
+    title.dir = 'auto'; title.textContent = landing[i].title
+    button.append(image, title)
+    button.onclick = () => openProject(landing[i].key)
     gallery.append(button)
   }
 
@@ -25,7 +27,7 @@ export function cinema({projects, openProject}) {
   let px = 0, py = 0, yaw = 0, pitch = 0, progress = 0, goal = 0, time = 0, breath = 0
   const marks = [.06, .13, .2, .27, .34, .42, .5, .58, .66, .95]
   let rung = -1, arrived = 0, flourish = 0, sweep = 0
-  let quality = 1, slow = 0, counted = 0, still = false
+  let quality = wanted === 'light' ? .6 : 1, slow = 0, counted = 0, still = false
   let lastExit = -1, lastShow = -1
 
   const schedule = () => { if (!frame && !document.hidden && visible) frame = requestAnimationFrame(render) }
@@ -36,7 +38,7 @@ export function cinema({projects, openProject}) {
     if (next !== goal) { goal = next; schedule() }
   }
   function resize() {
-    const bar = document.querySelector('header').offsetHeight
+    const header = document.querySelector('header'), bar = getComputedStyle(header).position === 'sticky' ? header.offsetHeight : 0
     wrap.style.setProperty('--bar', bar + 'px')
     W = screen.clientWidth; H = screen.clientHeight; S = min(stage.offsetWidth, stage.offsetHeight, H)
     cx = stage.offsetLeft + stage.offsetWidth / 2; cy = stage.offsetTop + stage.offsetHeight / 2
@@ -47,9 +49,10 @@ export function cinema({projects, openProject}) {
     scroll(); schedule()
   }
 
-  // Sharpness steps down only when frames are measurably late, then stays put.
+  // "auto": sharpness steps down only when frames are measurably late, then stays put.
+  // "high" and "light" are the owner's explicit choice and never change by themselves.
   function watch(dt) {
-    if (dt > 1000 || still) return
+    if (dt > 1000 || still || wanted !== 'auto') return
     counted++; if (dt > 21) slow++
     if (counted < 90) return
     if (slow > 45) { if (quality > .6) quality -= .2; else still = true }
@@ -123,7 +126,7 @@ export function cinema({projects, openProject}) {
   new IntersectionObserver(([e]) => { visible = e.isIntersecting; if (visible) { scroll(); schedule() } else stop() }).observe(screen)
   document.addEventListener('visibilitychange', () => { if (document.hidden) stop(); else { queue(); schedule() } })
 
-  start({screen, metal: poster, art: order.map(source), small, refresh: schedule})
+  start({screen, metal: poster, art: order.map(i => landing[i].image), small, refresh: schedule})
     .then(draw => { gpu = draw }, e => { gpuError = String(e.message || e) })
     .finally(() => { screen.dataset.renderer = gpu ? 'webgl2' : 'poster: ' + gpuError; schedule() })
 

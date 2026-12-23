@@ -4,9 +4,10 @@
 // CSS turns --p into movement, so only transforms, opacity and clip-paths change.
 const {min, max, abs, exp} = Math
 
-const cuesFor = el => el.matches('.case') ? [[.3, 'scene']] : ({idea: [[.12, 'scene']], impact: [[.12, 'flood'], [.55, 'step'], [.86, 'step']], process: [[.05, 'step'], [.36, 'step'], [.66, 'step'], [.94, 'step']], contact: [[.6, 'finale']]})[el.id || el.className] || []
+const cues = [['.case', [[.3, 'scene']]], ['.idea', [[.12, 'scene']]], [':is(#impact,.b-impact)', [[.12, 'flood'], [.55, 'step'], [.86, 'step']]], [':is(#process,.b-process)', [[.05, 'step'], [.36, 'step'], [.66, 'step'], [.94, 'step']]], ['footer', [[.6, 'finale']]]]
+const cuesFor = el => cues.find(([s]) => el.matches(s))?.[1] || []
 
-export function motion({openProject}) {
+export function motion({openProject, hover = true}) {
   const root = document.documentElement, header = document.querySelector('header')
   const tracks = [...document.querySelectorAll('[data-track]')].map(el => ({el, pin: el.dataset.track === 'pin', p: -1, goal: 0, near: false, cues: cuesFor(el)}))
   let frame = 0, previous = 0, page = 1
@@ -23,7 +24,7 @@ export function motion({openProject}) {
   }
 
   function measure() {
-    const bar = header.offsetHeight
+    const bar = getComputedStyle(header).position === 'sticky' ? header.offsetHeight : 0
     root.style.setProperty('--bar', bar + 'px')
     page = max(1, root.scrollHeight - innerHeight)
     for (const t of tracks) {
@@ -63,7 +64,7 @@ export function motion({openProject}) {
   addEventListener('scroll', schedule, {passive: true})
   document.addEventListener('visibilitychange', () => { previous = 0; schedule() })
 
-  if (matchMedia('(hover:hover) and (pointer:fine)').matches) pointer(openProject)
+  if (hover && matchMedia('(hover:hover) and (pointer:fine)').matches) pointer(openProject)
 }
 
 // Desktop only: a "view" disc over the projects and an image that follows the services list.
@@ -83,14 +84,15 @@ function pointer(openProject) {
       off() { on = false; el.classList.remove('on') },
     }
   }
-  document.querySelectorAll('.case').forEach((el, i) => {
+  document.querySelectorAll('.case').forEach(el => {
     const stage = el.querySelector('.stick')
     stage.addEventListener('pointermove', e => { if (e.target.closest('button')) spots[0].off(); else spots[0].move(e) }, {passive: true})
     stage.addEventListener('pointerleave', () => spots[0].off())
-    stage.addEventListener('click', e => { if (!e.target.closest('button')) { spots[0].off(); openProject(i) } })
+    stage.addEventListener('click', e => { if (!e.target.closest('button')) { spots[0].off(); openProject(el.dataset.key) } })
   })
-  const images = [...peek.children]
-  document.querySelectorAll('#services details').forEach((el, i) => {
+  const rows = [...document.querySelectorAll('details[data-peek]')], images = rows.map(el => Object.assign(new Image(), {alt: '', src: el.dataset.peek}))
+  peek.replaceChildren(...images)
+  rows.forEach((el, i) => {
     el.addEventListener('pointermove', e => { images.forEach((x, j) => x.classList.toggle('on', i === j)); spots[1].move(e) }, {passive: true})
     el.addEventListener('pointerleave', () => spots[1].off())
   })

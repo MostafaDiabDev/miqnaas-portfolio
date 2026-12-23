@@ -9,7 +9,6 @@ Static site: upload the contents of `dist/` to any host. No server code.
 - `src/index.html`, `styles.css`, `app.js`: page, design tokens, menu, dialog, filters, project finder
 - `src/cinema.js`: scroll sequence, pointer, adaptive quality, fallback to the still wing
 - `src/motion.js`: scroll engine; gives every `[data-track]` section a `--p` from 0 to 1. `src/sections.css` turns it into movement (rules under `.motion`; without them the page is complete and static)
-- `src/case.js`: content of the three case pages
 - `src/titan.js`: WebGL wing (three.js 0.160, one draw call)
 - `public/wing.glb`: 24 feathers. Rebuild with `npm run wing` (Python: numpy scipy scikit-image pillow)
 - `art/`: original artwork from Figma. `npm run media` regenerates the images
@@ -22,19 +21,11 @@ Decisions
 - Pushing to `main` publishes to GitHub Pages (`.github/workflows/deploy.yml`).
 - `og:url` and `og:image` in `src/index.html` hold the public address; change them if you add a custom domain.
 - `src/depth.js` + `public/*-map.webp`: live light and depth in the project photos (`npm run depth` rebuilds the maps with `tools/build_depth.py`)
-- `src/en.js`: the English for every Arabic text. `/en/` is generated from `src/index.html`; the build stops if a text has no English
+- `src/en.js`: the English for every Arabic text. `/en/` is built from the same content; the build stops if a text has no English
 - `src/brief.js`: the guided brief. `src/sound.js`: synthesised sound, off until a visitor turns it on
 
-## Messages dashboard
+## Miqnaas Studio
 
-`/admin/` is a private inbox for messages sent from the website: read, search, archive, delete, reply by email.
+`/admin/` manages the whole site: pages with a visual builder, projects, services, articles, theme, media, requests, users. Read [docs/studio](docs/studio): [plan](docs/studio/01-audit-and-plan.md), [architecture](docs/studio/02-architecture.md), [setup and rollback](docs/studio/03-setup-and-deployment.md), [MCP design](docs/studio/04-mcp.md), [QA](docs/studio/05-qa-report.md).
 
-1. Create a project at https://supabase.com.
-2. SQL Editor: run `supabase/1-setup.sql`, then `supabase/3-brief-and-settings.sql`.
-3. Authentication -> Users -> Add user: your email and a strong password. Also turn off new sign-ups in the Authentication settings.
-4. SQL Editor: put that email in `supabase/2-add-admin.sql` and run it.
-5. Put the project URL and the publishable (or anon) key in `src/config.js` and push. Never use the secret or service_role key.
-
-The settings screen controls the site's sound (on/off, style, volume, own music) and the budget ranges in the brief.
-
-Visitors can only add a message through `send_enquiry`, which checks it and limits repeats (5 an hour per email, 100 an hour in total). Only users in `private.admins` can read anything.
+**The database files `supabase/4-studio.sql` and `5-studio-content.sql` must run before this version goes live.**
