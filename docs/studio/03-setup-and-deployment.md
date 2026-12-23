@@ -14,6 +14,7 @@ In the SQL editor, in this order:
 
 1. `supabase/4-studio.sql` (tables, permissions, functions). Drops nothing.
 2. `supabase/5-studio-content.sql` (the current website as content). Never overwrites.
+3. `supabase/6-alerts.sql` (email alerts, optional). See [06-email-alerts.md](06-email-alerts.md).
 
 Check: `select key, kind from published_content` lists 13 rows, and `select role from private.user_roles` lists your account as `owner`.
 

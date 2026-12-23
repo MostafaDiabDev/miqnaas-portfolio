@@ -2,7 +2,7 @@
 import {PGlite} from '@electric-sql/pglite'
 import {readFile} from 'node:fs/promises'
 
-const sql = name => readFile(new URL('../../supabase/' + name, import.meta.url), 'utf8')
+const sql = async name => (await readFile(new URL('../../supabase/' + name, import.meta.url), 'utf8')).replace(/^create extension .*$/gm, '')      // stood in for below
 export const people = Object.fromEntries(['owner', 'administrator', 'publisher', 'editor', 'sales', 'viewer', 'stranger'].map((role, i) => [role, `00000000-0000-4000-8000-00000000000${i + 1}`]))
 
 export async function database({seed = true, studio = true, before} = {}) {
@@ -17,6 +17,12 @@ export async function database({seed = true, studio = true, before} = {}) {
     create table storage.buckets (id text primary key, name text, public boolean, file_size_limit bigint, allowed_mime_types text[]);
     create table storage.objects (id uuid default gen_random_uuid(), bucket_id text, name text, metadata jsonb, unique (bucket_id, name)); alter table storage.objects enable row level security;
     grant all on storage.objects to anon, authenticated; grant usage on schema public to anon, authenticated;
+    create schema vault; create table vault.decrypted_secrets (name text, decrypted_secret text);
+    create function vault.create_secret(s text, n text) returns void language sql as $$ insert into vault.decrypted_secrets values (n, s) $$;
+    create schema net; create table net.calls (id serial, url text, headers jsonb);
+    create function net.http_post(url text, body jsonb, headers jsonb, timeout_milliseconds int) returns bigint language sql as $$ insert into net.calls (url, headers) values (url, headers) returning id $$;
+    create schema cron; create table cron.job (name text primary key, at text, command text); create table cron.job_run_details (end_time timestamptz);
+    create function cron.schedule(n text, a text, c text) returns bigint language sql as $$ insert into cron.job values (n, a, c) on conflict (name) do update set at = excluded.at, command = excluded.command returning 1::bigint $$;
     alter default privileges in schema public grant all on tables to anon, authenticated;
     alter default privileges in schema public grant execute on functions to anon, authenticated;`)
   for (const [role, id] of Object.entries(people)) await db.query('insert into auth.users (id, email) values ($1, $2)', [id, role + '@miqnaas.test'])
@@ -26,6 +32,7 @@ export async function database({seed = true, studio = true, before} = {}) {
   if (studio) {
     await db.exec(await sql('4-studio.sql'))
     if (seed) await db.exec(await sql('5-studio-content.sql'))
+    await db.exec(await sql('6-alerts.sql'))
     for (const role of ['administrator', 'publisher', 'editor', 'sales', 'viewer']) await db.query('insert into private.user_roles (user_id, role) values ($1, $2)', [people[role], role])
   }
   /** Runs one statement the way the API would: as anon or as a signed-in person. */

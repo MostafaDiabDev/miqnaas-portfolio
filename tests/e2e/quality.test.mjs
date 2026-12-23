@@ -40,7 +40,7 @@ test('accessibility: site and studio, light and dark', async t => {
   for (const path of ['', 'en/', 'en/projects/identity-starts-on-paper/', 'en/services/brand-strategy/']) { const page = await w.open(path, {reducedMotion: 'reduce'}); await page.waitForTimeout(500); await scan(page, 'site ' + path) }
   const login = await w.open('admin/'); await login.locator('[name=email]').waitFor(); await scan(login, 'login')
   const studio = await w.login('owner', {reducedMotion: 'reduce'})
-  for (const dark of ['light', 'dark']) { await studio.evaluate(d => { document.documentElement.dataset.theme = d }, dark); for (const x of ['', 'project', 'edit/c0000000-0000-4000-8000-000000000001', 'builder', 'theme', 'media', 'leads', 'form', 'users', 'account']) { await w.go(studio, '#/' + x); await until(() => studio.locator('main h1, main .builder').count(), x); await studio.waitForTimeout(250); await scan(studio, dark + ' ' + x) } }
+  for (const dark of ['light', 'dark']) { await studio.evaluate(d => { document.documentElement.dataset.theme = d }, dark); for (const x of ['', 'project', 'edit/c0000000-0000-4000-8000-000000000001', 'builder', 'theme', 'media', 'leads', 'form', 'alerts', 'users', 'account']) { await w.go(studio, '#/' + x); await until(() => studio.locator('main h1, main .builder').count(), x); await studio.waitForTimeout(250); await scan(studio, dark + ' ' + x) } }
   assert.deepEqual(found, [])
 })
 test('no script errors', () => assert.deepEqual(w.errors, []))
