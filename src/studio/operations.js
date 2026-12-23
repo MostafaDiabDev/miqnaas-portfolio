@@ -45,6 +45,7 @@ export function operations(db) {
   const rows = async query => { const {data, error, status, count} = await query; if (error) throw fail(error, status); return count === null || count === undefined ? data : Object.assign(data || [], {total: count}) }
   const items = 'id,kind,key,draft,version,sort,featured_rank,review_version,published_version,published_at,archived_at,created_by,updated_by,created_at,updated_at'
   const ops = {
+    rpc, rows,
     get_access: () => rpc('my_access'),
     // ---- content
     list_items: (kind, {archived = false} = {}) => { let q = db.from('content_items').select(items).order('sort').order('created_at'); if (kind) q = q.eq('kind', kind); q = archived ? q.not('archived_at', 'is', null) : q.is('archived_at', null); return rows(q) },
@@ -86,9 +87,9 @@ export function operations(db) {
     list_media: () => rows(db.from('media_assets').select('*').is('archived_at', null).order('created_at', {ascending: false})),
     list_media_archive: () => rows(db.from('media_assets').select('*').not('archived_at', 'is', null)),
     media_usage: () => rows(db.from('media_references').select('media_id,item_id,published')),
-    sign_media: async list => {
+    sign_media: async (list, seconds = 3600) => {
       if (!list.length) return {}
-      const {data} = await db.storage.from('media-private').createSignedUrls(list.map(m => m.path), 3600)
+      const {data} = await db.storage.from('media-private').createSignedUrls(list.map(m => m.path), seconds)
       return Object.fromEntries((data || []).map((x, i) => [list[i].id, x.signedUrl]).filter(([, url]) => url))
     },
     add_media: async (file, size = {}) => {

@@ -9,7 +9,7 @@ const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAl
 const page = document.documentElement, reduced = matchMedia('(prefers-reduced-motion:reduce)').matches
 const root = page.dataset.root || '', baked = JSON.parse($('#site-data').textContent)
 let site = baked, route = page.dataset.kind ? {kind: page.dataset.kind, key: page.dataset.key} : null
-const view = () => context(site, {locale: lang, root, home: route?.key === 'home' && route.kind === 'page', storage: storageRoot, blobs: site.blobs})
+const view = () => context(site, {locale: lang, root, home: route?.key === 'home' && route.kind === 'page', storage: storageRoot, delivery: baked.delivery, blobs: site.blobs})
 
 // ---------------------------------------------------------------- newer content
 const sections = {projects: 'project', services: 'service', insights: 'article'}
@@ -25,7 +25,7 @@ function swap(newer) {
   const before = site, was = route
   site = newer; route ||= find(newer)
   const item = route && site.items[route.kind]?.find(x => x.key === route.key)
-  if (!item) { site = before; route = was; if (!was) show404(); return }
+  if (!item) { site = before; route = was; show404(); return }                      // never published, or taken off the site since this copy was made
   const c = view(), m = meta(route.kind, item, c), css = themeCss(site.theme, site.header)
   const other = context(site, {locale: lang === 'en' ? 'ar' : 'en', root}).url(route.kind, item)
   $('header').innerHTML = renderHeader(site.header, site.theme, c, {href: other}); $('footer').innerHTML = renderFooter(site.footer, site.theme, c)
@@ -173,7 +173,7 @@ function start(s) {
 if (!reduced && $('.sequence') && baked.settings?.motion?.wing !== false) import('./cinema.js').catch(() => {})      // fetched while we ask
 const late = ms => new Promise(r => setTimeout(r, ms, null))
 // The studio's preview page brings its own content and must not be replaced by the public one.
-Promise.all([page.dataset.preview ? null : Promise.race([published({stamp: route ? baked.stamp : ''}), late(route ? 1500 : 6000)]), Promise.race([settings(), late(1500)])]).then(([newer, s]) => {
-  try { if (newer && newer.stamp !== baked.stamp) swap(newer); else if (!route) { route = find(baked); if (route) swap(baked); else show404() } } catch (e) { console.warn('Miqnaas: kept the built page', e) }
+Promise.all([page.dataset.preview || baked.server ? null : Promise.race([published({stamp: route ? baked.stamp : ''}), late(route ? 1500 : 6000)]), baked.server && baked.settings ? baked.settings : Promise.race([settings(), late(1500)])]).then(([newer, s]) => {
+  try { if (newer && newer.stamp !== baked.stamp) swap(newer); else if (!route && !page.dataset.missing) { route = find(baked); if (route) swap(baked); else show404() } } catch (e) { console.warn('Miqnaas: kept the built page', e) }
   start(s || baked.settings)
 })

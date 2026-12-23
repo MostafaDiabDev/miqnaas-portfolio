@@ -1,5 +1,5 @@
 // Settings that apply at once (form, motion, sound), and the system screens.
-import {kinds, seoGaps} from '../../studio/schema.js'
+import {globals, kinds, seoGaps} from '../../studio/schema.js'
 import {readForm, readMotion} from '../../studio/config.js'
 import {trackUrl} from '../../settings.js'
 import {studio} from '../../sound.js'
@@ -47,10 +47,7 @@ export function motionScreen() {
   const chosen = d => ({theme: d.sound_theme, volume: d.sound_volume, track: trackUrl(d.sound_track)})
   const quiet = () => { clearInterval(timer); player?.stop() }
   return settingsForm(S('الحركة والصوت', 'Motion and sound'), S('إعداد تقليل الحركة على جهاز الزائر له الأولوية دائمًا.', 'A visitor’s own reduced-motion setting always comes first.'), [
-    f('motion', 'group', 'الحركة والمشاهد', 'Motion and 3D', {of: [
-      f('enabled', 'bool', 'تفعيل حركة التمرير', 'Scroll animation'), f('wing', 'bool', 'الجناح ثلاثي الأبعاد (عند الإيقاف تظهر صورته الثابتة)', '3D wing (when off, its still image is shown)'), f('scenes', 'bool', 'الإضاءة الحية في صور المشاريع', 'Live light in project photos'),
-      f('intensity', 'select', 'شدة الحركة', 'Intensity', {options: [opt('full', 'كاملة', 'Full'), opt('calm', 'هادئة', 'Calm')]}), f('reveal', 'number', 'مدة الظهور (مللي ثانية)', 'Reveal duration (ms)', {min: 300, max: 1400}), f('hover', 'bool', 'تأثيرات مؤشر الفأرة', 'Pointer effects'),
-      f('quality', 'select', 'جودة العرض', 'Render quality', {options: [opt('auto', 'تلقائية: تقل الحدة فقط إن تأخرت الإطارات', 'Automatic: sharpness drops only when frames are late'), opt('high', 'الأعلى دائمًا', 'Always highest'), opt('light', 'أخف على الأجهزة الضعيفة', 'Lighter on weak devices')]})]}),
+    f('motion', 'group', 'الحركة والمشاهد', 'Motion and 3D', {of: globals.motion.fields}),
     f('sound_enabled', 'bool', 'إظهار زر الصوت (الصوت مغلق حتى يشغّله الزائر)', 'Show the sound button (sound stays off until the visitor turns it on)'),
     f('sound_theme', 'select', 'الطابع الصوتي', 'Sound style', {options: [opt('titanium', 'تيتانيوم: معدني صافٍ', 'Titanium: clear metal'), opt('ember', 'جمر: دافئ ومنخفض', 'Ember: warm and low'), opt('air', 'هواء: خفيف ومفتوح', 'Air: light and open')]}), f('sound_volume', 'number', 'مستوى الصوت (0 إلى 100)', 'Volume (0 to 100)', {min: 0, max: 100}),
   ], {

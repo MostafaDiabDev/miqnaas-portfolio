@@ -1,17 +1,22 @@
 // Stands in for Supabase's web API on top of the real migrations: same tables, same policies,
 // same functions. It answers only what the site and the studio ask for.
-import {database, people} from './database.mjs'
+import {createHash, createPublicKey, generateKeyPairSync, randomUUID, sign} from 'node:crypto'
+import {createServer} from 'node:http'
+import {RESOURCE, database, people} from './database.mjs'
 
 export const URL_ = 'https://test.supabase.co', PASSWORD = 'correct-horse-battery'
 const b64 = v => Buffer.from(typeof v === 'string' ? v : JSON.stringify(v)).toString('base64url')
-const token = (id, aal = 'aal1') => [b64({alg: 'HS256', typ: 'JWT'}), b64({sub: id, aal, role: 'authenticated', exp: (Date.now() / 1000 | 0) + 3600}), 'x'].join('.')
+// Signed like Supabase signs them (ES256), so the server's own checks run for real.
+const pair = generateKeyPairSync('ec', {namedCurve: 'P-256'}), stranger = generateKeyPairSync('ec', {namedCurve: 'P-256'}), jwk = {...createPublicKey(pair.privateKey).export({format: 'jwk'}), kid: 'test-key', alg: 'ES256', use: 'sig'}
+export const signed = (claims, {forged = false} = {}) => { const head = b64({alg: 'ES256', typ: 'JWT', kid: 'test-key'}) + '.' + b64({role: 'authenticated', aal: 'aal1', aud: 'authenticated', exp: (Date.now() / 1000 | 0) + 3600, ...claims}); return head + '.' + sign('sha256', Buffer.from(head), {key: (forged ? stranger : pair).privateKey, dsaEncoding: 'ieee-p1363'}).toString('base64url') }
 const cors = {'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*', 'access-control-expose-headers': 'content-range'}
 const ident = v => { if (!/^[a-z_]+$/.test(v)) throw Error('bad name ' + v); return v }
 const name = id => Object.keys(people).find(k => people[k] === id)
 
 export async function supabase(options) {
   const s = await database(options), files = new Map(), log = []
-  const state = {down: false, files, log, ...s}
+  const state = {down: false, base: URL_, slow: 0, files, log, ...s}, token = (id, aal = 'aal1') => signed({iss: state.base + '/auth/v1', sub: id, aal})
+  const clients = new Map(), asks = new Map(), codes = new Map(), grants = new Map()        // the OAuth part
   const sets = new Set((await s.db.query(`select proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace where nspname = 'public' and proretset`)).rows.map(r => r.proname))
   const factors = async id => (await s.db.query('select * from auth.mfa_factors where user_id = $1', [id])).rows.map(f => ({id: 'factor-1', factor_type: 'totp', status: f.status}))
   const user = async id => ({id, aud: 'authenticated', email: name(id) + '@miqnaas.test', factors: await factors(id)})
@@ -35,13 +40,32 @@ export async function supabase(options) {
 
   async function answer(method, url, headers, body) {
     const p = url.pathname, json = () => JSON.parse(body.toString() || '{}'), auth = (headers.authorization || '').split(' ')[1] || '', claims = auth.includes('.') ? JSON.parse(Buffer.from(auth.split('.')[1], 'base64url')) : null
-    const who = claims?.sub ? name(claims.sub) : 'visitor', aal = claims?.aal
+    const who = claims?.sub ? name(claims.sub) : 'visitor', aal = {aal: claims?.aal, client: claims?.client_id, aud: claims?.client_id ? claims.aud : '', headers: Object.fromEntries(['x-request-id', 'cf-connecting-ip'].filter(k => headers[k]).map(k => [k, headers[k]]))}
     // ---- accounts
     if (p === '/auth/v1/token') {
       const b = json()
       if (url.searchParams.get('grant_type') === 'refresh_token') { const [id, level] = b.refresh_token.split('|'); return [200, await session(id, level)] }
       const role = b.email.split('@')[0]
       return people[role] && b.password === PASSWORD ? [200, await session(people[role])] : [400, {code: 'invalid_credentials', msg: 'Invalid login credentials'}]
+    }
+    if (p.endsWith('/jwks.json')) return [200, {keys: [jwk]}]
+    // ---- OAuth 2.1 the way Supabase documents it: registration, PKCE, consent on our own page, tokens with client_id
+    if (p.startsWith('/.well-known/oauth-authorization-server')) return [200, {issuer: state.base + '/auth/v1', authorization_endpoint: state.base + '/auth/v1/oauth/authorize', token_endpoint: state.base + '/auth/v1/oauth/token', registration_endpoint: state.base + '/auth/v1/oauth/clients/register', response_types_supported: ['code'], grant_types_supported: ['authorization_code', 'refresh_token'], code_challenge_methods_supported: ['S256'], token_endpoint_auth_methods_supported: ['none'], scopes_supported: ['openid', 'email', 'profile']}]
+    if (p === '/auth/v1/oauth/clients/register') { const b = json(), id = randomUUID(); clients.set(id, b); return [201, {...b, client_id: id}] }
+    if (p === '/auth/v1/oauth/authorize') { const g = k => url.searchParams.get(k), id = randomUUID(); if (g('code_challenge_method') !== 'S256' || !clients.get(g('client_id'))?.redirect_uris.includes(g('redirect_uri'))) return [400, {error: 'invalid_request'}]; asks.set(id, {client: g('client_id'), to: g('redirect_uri'), challenge: g('code_challenge'), state: g('state'), scope: g('scope') || 'email'}); return [302, null, null, {location: state.consent + '?authorization_id=' + id}] }
+    const ask = p.match(/^\/auth\/v1\/oauth\/authorizations\/([0-9a-f-]+)(\/consent)?$/)
+    if (ask) {
+      const a = asks.get(ask[1]); if (!a || !claims) return [404, {code: 'oauth_authorization_not_found', msg: 'not found'}]
+      if (!ask[2]) return [200, {authorization_id: ask[1], redirect_uri: a.to, client: {id: a.client, name: clients.get(a.client).client_name, uri: '', logo_uri: ''}, user: {id: claims.sub, email: 'x'}, scope: a.scope}]
+      asks.delete(ask[1]); const back = new URL(a.to); if (a.state) back.searchParams.set('state', a.state)
+      if (json().action === 'approve') { const code = randomUUID(); codes.set(code, {...a, user: claims.sub}); back.searchParams.set('code', code) } else back.searchParams.set('error', 'access_denied')
+      return [200, {redirect_url: back.href}]
+    }
+    if (p === '/auth/v1/user/oauth/grants') { if (method === 'DELETE') { grants.delete(claims.sub + url.searchParams.get('client_id')); return [204, null] } return [200, []] }
+    if (p === '/auth/v1/oauth/token') {
+      const b = new URLSearchParams(body.toString()), issue = async (user, client) => { const refresh = randomUUID(); grants.set(user + client, refresh); const {h} = (await s.db.query('select public.access_token_hook($1) h', [JSON.stringify({user_id: user, claims: {iss: state.base + '/auth/v1', sub: user, client_id: client, aud: 'authenticated'}})])).rows[0]; return [200, {access_token: signed(h.claims), token_type: 'bearer', expires_in: 3600, refresh_token: user + '|' + client + '|' + refresh, scope: 'email'}] }
+      if (b.get('grant_type') === 'refresh_token') { const [user, client, key] = b.get('refresh_token').split('|'); return grants.get(user + client) === key ? issue(user, client) : [400, {error: 'invalid_grant'}] }
+      const c = codes.get(b.get('code')); codes.delete(b.get('code')); return c && createHash('sha256').update(b.get('code_verifier') || '').digest('base64url') === c.challenge && c.to === b.get('redirect_uri') ? issue(c.user, c.client) : [400, {error: 'invalid_grant'}]
     }
     if (p === '/auth/v1/user') return claims ? [200, await user(claims.sub)] : [401, {}]
     if (p === '/auth/v1/recover') { log.push(['recover', json().email, url.searchParams.get('redirect_to')]); return [200, {}] }
@@ -51,6 +75,7 @@ export async function supabase(options) {
     // ---- files
     if (p.startsWith('/storage/v1/object')) {
       const path = decodeURIComponent(p.slice(18)).replace(/^\//, '')
+      if (method === 'GET' && path.startsWith('media-private/')) { const found = await s.as(who, `select name from storage.objects where bucket_id = 'media-private' and name = $1`, [path.slice(14)], aal), f = files.get(path); return found.length && f ? [200, f.data, f.type] : [400, {statusCode: '404', error: 'not_found', message: 'Object not found'}] }
       if (method === 'GET') { const key = path.replace(/^(public|sign)\//, ''), file = files.get(key); if (!file || path.startsWith('public/') && key.startsWith('media-private') || path.startsWith('sign/') && url.searchParams.get('token') !== 'signed') return [400, {error: 'not found'}]; return [200, file.data, file.type] }
       try {
         if (path === 'copy') { const b = json(), from = files.get(`${b.bucketId}/${b.sourceKey}`); await s.as(who, 'insert into storage.objects (bucket_id, name, metadata) values ($1, $2, $3)', [b.destinationBucket, b.destinationKey, JSON.stringify({mimetype: from.type, size: from.data.length})], aal); files.set(`${b.destinationBucket}/${b.destinationKey}`, from); return [200, {Key: b.destinationKey}] }
@@ -93,6 +118,18 @@ export async function supabase(options) {
     if (state.down) return route.abort()
     const [status, body, type, more] = await answer(q.method(), url, q.headers(), q.postDataBuffer() || Buffer.alloc(0))
     await route.fulfill({status, headers: {...cors, 'content-type': type || 'application/json', ...more}, body: q.method() === 'HEAD' || body === null ? '' : type ? body : JSON.stringify(body)})
+  }
+  /** The same answers over real HTTP, for the server's tests. */
+  state.listen = async () => {
+    const http = createServer(async (q, r) => {
+      const parts = []; for await (const x of q) parts.push(x)
+      if (state.down) return q.socket.destroy()
+      if (state.slow) await new Promise(x => setTimeout(x, state.slow))
+      if (q.method === 'OPTIONS') { r.writeHead(200, cors); return r.end() }
+      const [status, body, type, more] = await answer(q.method, new URL(q.url, state.base), q.headers, Buffer.concat(parts))
+      r.writeHead(status, {...cors, 'content-type': type || 'application/json', ...more}); r.end(q.method === 'HEAD' || body === null ? '' : type ? body : JSON.stringify(body))
+    })
+    await new Promise(r => http.listen(0, '127.0.0.1', r)); state.base = 'http://127.0.0.1:' + http.address().port; state.stop = () => { http.closeAllConnections(); http.close() }; return state.base
   }
   return state
 }

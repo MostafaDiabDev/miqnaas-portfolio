@@ -4,3 +4,6 @@ __pycache__/
 .DS_Store
 dist/
 test-output/
+dist-server/
+.wrangler/
+.dev.vars*

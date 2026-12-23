@@ -1,5 +1,6 @@
 // Publish, unpublish, history: the same steps from every editor.
 import {validate} from '../../studio/schema.js'
+import {diff} from '../../studio/diff.js'
 import {areaOf} from '../../studio/operations.js'
 import {env, forget, team} from './env.js'
 import {S, check, pick, when} from './text.js'
@@ -35,9 +36,7 @@ export async function archive(item, on, done) {
   await act(null, () => env.ops.archive(item.id, on), on ? S('تمت الأرشفة.', 'Archived.') : S('تمت الاستعادة.', 'Restored.')); forget('items:' + item.kind); done()
 }
 
-const flat = (v, path = '', out = {}) => { if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) flat(x, path ? path + '.' + k : k, out); else out[path] = v; return out }
-/** What changed between two documents, as [path, before, after]. */
-export const diff = (a, b) => { const x = flat(a), y = flat(b); return [...new Set([...Object.keys(x), ...Object.keys(y)])].filter(k => x[k] !== y[k] && !((x[k] ?? '') === '' && (y[k] ?? '') === '')).map(k => [k, x[k], y[k]]) }
+export {diff}
 export const actions = {saved: () => S('نسخة محفوظة', 'Saved version'), published: () => S('نشر', 'Published'), seeded: () => S('المحتوى الأصلي', 'Original content')}
 export function history(draft) {
   const {item} = draft
