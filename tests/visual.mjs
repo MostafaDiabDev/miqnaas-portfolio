@@ -31,13 +31,14 @@ const settle = async (p, real) => { const end = Date.now() + real; while (Date.n
 for (const lang of langs) for (const width of widths) {
   const phone = width < 800, open = async (site, path) => { const c = await browser.newContext({viewport: {width, height: phone ? 844 : width === 1920 ? 1080 : 900}, ...(phone ? {isMobile: width < 500, hasTouch: true} : {})}); await c.route(/supabase\.co/, r => r.abort()); await c.addInitScript(clock); const p = await c.newPage(); await p.goto(site + path); return p }
   const both = async (path, name, prepare, allow = .5) => {
-    const pages = await Promise.all(sites.map(s => open(s, path))); await Promise.all(pages.map(async p => { await p.evaluate(() => document.fonts.ready); await prepare?.(p) }))
-    const shots = await Promise.all(pages.map(p => p.screenshot({animations: 'disabled'}))), part = await differ(...shots, `${lang}-${width}-${name}`)
+    const shots = []                                     // one after the other: machines without a graphics card draw the 3D slowly
+    for (const site of sites) { const p = await open(site, path); p.setDefaultTimeout(120000); await p.evaluate(() => document.fonts.ready); await prepare?.(p); shots.push(await p.screenshot({animations: 'disabled', timeout: 120000})); await p.context().close() }
+    const part = await differ(...shots, `${lang}-${width}-${name}`)
     if (process.env.TRACE) console.log(name, Math.round(performance.now() / 1000), part)
-    results.push({picture: `${lang} ${width} ${name}`, percent: Math.round(part * 1000) / 1000, ok: part <= allow}); await Promise.all(pages.map(p => p.context().close()))
+    results.push({picture: `${lang} ${width} ${name}`, percent: Math.round(part * 1000) / 1000, ok: part <= allow})
   }
   const base = lang === 'en' ? 'en/' : '', wing = async p => { for (let i = 0; i < 400 && !await p.evaluate(() => /webgl/.test(document.querySelector('.screen')?.dataset.renderer || '')); i++) { await run(p, 2, 0); await p.waitForTimeout(40) } await settle(p, 500); await run(p, 24, 20) }
-  const heights = async (p, part) => { await wing(p); for (let i = 1; i <= 5; i++) { await p.evaluate(([part, i]) => scrollTo({top: (document.documentElement.scrollHeight - innerHeight) * part * i / 5, behavior: 'instant'}), [part, i]); await drawn(p); await run(p, 3, 20) } await drawn(p); await lit(p); await settle(p, 500); await run(p, 90, 20); await drawn(p) }
+  const heights = async (p, part) => { await wing(p); for (let i = 1; i <= 5; i++) { await p.evaluate(([part, i]) => scrollTo({top: (document.documentElement.scrollHeight - innerHeight) * part * i / 5, behavior: 'instant'}), [part, i]); await drawn(p); await run(p, 3, 20) } await drawn(p); await lit(p); await settle(p, 500); await run(p, 60, 20); await drawn(p) }
   // The live light in project photos starts when its files are there; both sides must have started before the picture is taken.
   await both(base, 'hero', wing); for (const part of [.06, .12, .3, .5, .75, 1]) await both(base, 'scroll-' + part, p => heights(p, part))
   await both(base + (lang === 'en' ? 'projects/a-scent-told-in-light/' : encodeURIComponent('projects') + '/' + encodeURIComponent('رائحة-تحكى-بالصورة') + '/'), 'project', async p => { await lit(p); await settle(p, 700); await run(p, 24, 20) })
