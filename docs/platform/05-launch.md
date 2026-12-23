@@ -4,7 +4,7 @@ Nothing here has been done on production. Each step marked **approve** needs the
 
 ## Staging
 
-1. Database: Supabase project `miqnaas-staging`, no client data. Migrations 1 to 7 were applied from commit `bacbf7c`. **Run `supabase/7-platform.sql` there once more**: it gained the rule about confirmations only a person can give. Also run `drop extension if exists http;` (it was used to load the files).
+1. Database: **done.** Supabase project `miqnaas-staging`, no client data. Migrations 1 to 7 as in commit `33468d1`, compared by fingerprint with the tested copy: functions, rules, columns and constraints are identical.
 2. Create the first account: Authentication, Users, Add user. Then in the SQL editor: `insert into private.user_roles (user_id, role) select id, 'owner' from auth.users where email = '…';`
 3. Deploy `studio-api` and `lead-alert` to that project, both with `--no-verify-jwt` (each checks its caller itself). Set `STUDIO_ORIGINS` to the staging address.
 4. Cloudflare: create an account and an API token with the template "Edit Cloudflare Workers". `npx wrangler kv namespace create CONTENT --env staging`; put the id and the workers.dev address in `wrangler.jsonc`.

@@ -16,7 +16,7 @@
 | Accessibility (axe), including all new screens, light and dark | 0 violations | Chromium |
 | WebKit, the engine of Safari | 4 pages, 3D running, nothing blocked | WebKitGTK 2.52, Linux |
 | Look, compared with the approved design | 72 pictures here (largest difference 0.054%), 54 on GitHub (0%) | ar, en at 390, 768, 1440; 1920 only here |
-| Staging database, with Supabase's own tokens | 12 rules held | real Supabase |
+| Staging database, with Supabase's own tokens | 17 rules held, identical to the tested copy | real Supabase |
 
 The picture test freezes the clock, so the moving wing is compared at the same instant.
 
@@ -42,7 +42,7 @@ Lighthouse, simulated phone, median of three, English homepage, both on this mac
 | Part | Built | Local | Staging | Real app | Needs you |
 |---|:-:|:-:|:-:|:-:|---|
 | Server and real addresses | ✓ | ✓ | – | | Cloudflare account |
-| Database hardening | ✓ | ✓ | ✓ except the last small change | | Approve production |
+| Database hardening | ✓ | ✓ | ✓ | | Approve production |
 | Publishing, approvals, rollback | ✓ | ✓ | ✓ database part | | |
 | Private files, server check | ✓ | ✓ | – | | Deploy `studio-api` |
 | Previews, redirects, search data | ✓ | ✓ | – | | |
