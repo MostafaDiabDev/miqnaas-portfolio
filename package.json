@@ -9,7 +9,7 @@
     "depth": "python3 tools/build_depth.py",
     "preview": "npm run build && npx --yes serve dist",
     "seed": "node tools/build_seed_sql.mjs",
-    "test": "node --test tests/database.test.mjs tests/render.test.mjs tests/operations.test.mjs tests/alerts.test.mjs",
+    "test": "node --test tests/database.test.mjs tests/render.test.mjs tests/operations.test.mjs tests/alerts.test.mjs tests/platform.test.mjs tests/postgres.test.mjs",
     "test:e2e": "node tests/e2e/build.mjs && node --test --test-concurrency=3 tests/e2e/"
   },
   "dependencies": {

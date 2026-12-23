@@ -186,10 +186,10 @@ describe('media', () => {
     await assert.rejects(s.call('editor', 'media_add', {p_path: name(9), p_title: 'x'}), code('PT404'))
     const id = await s.call('editor', 'media_add', {p_path: name(1), p_title: 'صورة'})
     const item = (await make('owner', 'with-media', {cover: id})).id
+    await assert.rejects(publish('owner', item), e => code('PT400')(e) && e.message === 'media_not_checked'); await s.db.query('select public.media_verified($1, true)', [id])
     await assert.rejects(publish('owner', item), e => code('PT400')(e) && e.message === 'media_not_public')
-    await assert.rejects(s.call('publisher', 'media_mark_public', {p_id: id}), code('PT404'))
-    await upload('publisher', 'media-public', name(1)); await s.call('publisher', 'media_mark_public', {p_id: id})
-    await publish('owner', item)
+    await assert.rejects(s.call('publisher', 'media_mark_public', {p_id: id}), code('PT409')); await assert.rejects(upload('publisher', 'media-public', name(1)), code('42501'), 'only a publication makes a public copy')
+    const p = await s.call('owner', 'publish_begin', {p_item: item, p_version: 1, p_key: 'media-test-1'}); await upload('owner', 'media-public', name(1)); await s.call('owner', 'publish_commit', {p_id: p.id})
     const [live] = await s.as('visitor', `select data from published_content where key = 'with-media'`)
     assert.equal(live.data.media[id].path, name(1))
     await assert.rejects(s.call('owner', 'media_archive', {p_id: id, p_archived: true}), code('PT409'))
