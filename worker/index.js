@@ -106,6 +106,11 @@ async function route(request, env, ctx) {
   if (/[\0-\x1f\\]|\/\/|\/\.\.?(\/|$)/.test(path)) return plain(env, 400, 'Bad address')
   if (path === '/admin') return Response.redirect(url.origin + '/admin/' + url.search, 301)
   if (path === '/admin/') return env.ASSETS.fetch(new Request(url.origin + '/admin/index.html', request))
+  if (path === '/wing.glb') {
+    const r = await env.ASSETS.fetch(new URL('/wing.glb.gz', url)), headers = {...secure(env), 'content-type': 'model/gltf-binary', 'cache-control': 'public, max-age=86400', vary: 'accept-encoding'}
+    if (!r.ok) return plain(env, 404, 'Not found')
+    return /\bgzip\b/.test(request.headers.get('accept-encoding') || '') ? new Response(r.body, {encodeBody: 'manual', headers: {...headers, 'content-encoding': 'gzip'}}) : new Response(r.body.pipeThrough(new DecompressionStream('gzip')), {headers})
+  }
   if (path.startsWith('/media/')) return media(request, env, wait, path)
   if (path.startsWith('/preview/')) return preview(request, env, wait, path)
   if (path === '/robots.txt') return plain(env, 200, env.ENVIRONMENT === 'production' ? `User-agent: *\nDisallow: /admin/\nDisallow: /preview/\nDisallow: /api/\nSitemap: ${env.SITE_URL}sitemap.xml\n` : 'User-agent: *\nDisallow: /\n', {'cache-control': 'public, max-age=3600'})

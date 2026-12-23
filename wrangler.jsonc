@@ -11,11 +11,11 @@
   "vars": {"ENVIRONMENT": "local", "SITE_URL": "http://localhost:8787/", "SUPABASE_URL": "http://localhost:54321", "SUPABASE_KEY": "local-public-key"},
   "kv_namespaces": [{"binding": "CONTENT", "id": "local"}],
   "env": {
-    // Its own Supabase project and its own store. Fill in the three REPLACE values once both exist.
+    // Its own Supabase project (no client data) and its own store. REPLACE: the workers.dev address and the KV id.
     "staging": {
       "name": "miqnaas-staging",
       "workers_dev": true,
-      "vars": {"ENVIRONMENT": "staging", "SITE_URL": "https://REPLACE-staging-address/", "SUPABASE_URL": "https://REPLACE-staging-project.supabase.co", "SUPABASE_KEY": "REPLACE-staging-publishable-key"},
+      "vars": {"ENVIRONMENT": "staging", "SITE_URL": "https://REPLACE-staging-address/", "SUPABASE_URL": "https://odneufpnalmvaboyisrd.supabase.co", "SUPABASE_KEY": "sb_publishable_b1vTvNkvzujB8h_Wlc2Ryg_g6qdYgX9"},
       "kv_namespaces": [{"binding": "CONTENT", "id": "REPLACE-staging-kv-id"}],
       "triggers": {"crons": ["7 * * * *"]}
     },

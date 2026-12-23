@@ -14,10 +14,12 @@ const publish = async (who, id) => s.call(who, 'content_publish', {p_item: id, p
 
 describe('migration', () => {
   test('keeps old data and can run twice', async () => {
-    const t = await database({seed: false, before: async db => {
+    const t = await database({seed: false, platform: false, before: async db => {
       await db.exec(`select public.send_enquiry('سارة', 'sara@x.co', 'هدف', 'نص', '{"budget":"10"}'); update public.messages set status = 'archived'; update public.site_settings set sound_enabled = false, sound_volume = 35`)
     }})
-    await t.db.exec(await t.sql('4-studio.sql'))
+    await t.db.exec(await t.sql('4-studio.sql')); await t.db.exec(await t.sql('7-platform.sql'))
+    // The older file would bring back older rules, so it must not run after the newer one. All of it is refused.
+    await assert.rejects(t.db.exec('begin;' + await t.sql('4-studio.sql') + 'commit;'), code('42P13')); await t.db.exec('rollback'); assert.match((await t.db.query(`select prosrc from pg_proc where proname = 'can'`)).rows[0].prosrc, /scope_allows/)
     const [m] = (await t.db.query('select * from messages')).rows, [x] = (await t.db.query('select * from site_settings')).rows
     assert.equal(m.status, 'archived'); assert.equal(m.stage, 'new'); assert.deepEqual(m.details, {budget: '10'})
     assert.equal(x.sound_enabled, false); assert.equal(x.sound_volume, 35)

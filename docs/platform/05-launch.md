@@ -1,0 +1,62 @@
+# Setup, launch and going back
+
+Nothing here has been done on production. Each step marked **approve** needs the owner's yes.
+
+## Staging
+
+1. Database: done. Supabase project `miqnaas-staging`, all migrations applied from this branch, no client data. Remaining there: `drop extension if exists http;` (it was used to load the files).
+2. Create the first account: Authentication, Users, Add user. Then in the SQL editor: `insert into private.user_roles (user_id, role) select id, 'owner' from auth.users where email = '…';`
+3. Deploy `studio-api` and `lead-alert` to that project, both with `--no-verify-jwt` (each checks its caller itself). Set `STUDIO_ORIGINS` to the staging address.
+4. Cloudflare: create an account and an API token with the template "Edit Cloudflare Workers". `npx wrangler kv namespace create CONTENT --env staging`; put the id and the workers.dev address in `wrangler.jsonc`.
+5. GitHub, Settings, Environments: create `staging` and `production`. Add the secret `CLOUDFLARE_API_TOKEN` and the variable `CLOUDFLARE_ACCOUNT_ID`. On `production`, add yourself as a required reviewer.
+6. Actions, Release server, staging.
+
+## AI Connect (per environment)
+
+1. Authentication, URL Configuration: Site URL = the site's address. Add `…/admin/` to the redirect URLs.
+2. Authentication, OAuth Server: turn on. Authorization path `/admin/`. Allow dynamic registration (ChatGPT and Claude register themselves).
+3. Authentication, Hooks, Customize Access Token: `public.access_token_hook`.
+4. SQL editor: `update private.platform_config set value = 'https://ADDRESS/mcp' where key = 'mcp_resource';` An empty value switches everything off.
+5. Then follow [06-ai-connect.md](06-ai-connect.md).
+
+## Production
+
+| # | Step | |
+|---|---|---|
+| 1 | Backup (below) and restore it once into an empty project | |
+| 2 | `supabase/7-platform.sql`. Adds only. The current site and studio keep working | **approve** |
+| 3 | Deploy `studio-api`. Set `STUDIO_ORIGINS` to the old and the new address | **approve** |
+| 4 | Merge. GitHub Pages publishes the new studio on the old address | **approve** |
+| 5 | Domain in Cloudflare, `routes`, `SITE_URL` and KV id in `wrangler.jsonc`, then Release server, production | **approve** |
+| 6 | `update private.platform_config set value = 'private' where key = 'media_delivery';` | with 5 |
+| 7 | Smoke test, log in, publish one small change, send one real request | |
+| 8 | DNS: point the domain to the server (automatic when Cloudflare holds the domain). Lower the TTL to 300 the day before | **approve** |
+| 9 | AI Connect steps above, on production | **approve** |
+| 10 | A day later: `node tools/build_moved.mjs https://DOMAIN/`, published on GitHub Pages, sends old addresses to the new ones | **approve** |
+
+In step 10 GitHub Pages can only forward with a page refresh, not a real 301. Search engines follow it, more slowly.
+
+**Between 2 and 4:** a studio tab opened earlier cannot publish an item with a newly uploaded file until it is reloaded. There are no uploaded files on production today.
+
+## Going back
+
+| If this is wrong | Do this | Effect |
+|---|---|---|
+| Server release | `npx wrangler rollback --env production`, or automatic when the smoke test fails | Seconds |
+| Hosting move | Point DNS back to GitHub Pages, set `media_delivery` to `copy`, publish items with uploaded files again | Up to the TTL |
+| Studio | Revert the merge on `main` | A minute. The old studio works on the new database |
+| Database | Leave the additions in place; nothing older depends on them. Restore a backup only for damaged data | |
+| AI Connect | Empty `mcp_resource` | Immediate, for every assistant |
+| One connection | Integrations, Revoke | Immediate |
+
+## Backup and restore
+
+The free Supabase plan makes no backups. Before every migration, and weekly:
+
+```bash
+pg_dump "$DATABASE_URL" -Fc --schema=public --schema=private --schema=auth --schema=storage -f miqnaas-$(date +%F).dump
+```
+
+Uploaded files are not in it: download the `media-private` and `site-audio` buckets as well. The dump holds client details, so keep it encrypted and never in Git.
+
+A dump and restore of the whole schema and content runs in `tests/postgres.test.mjs` and compares every row, function and rule. That is on plain PostgreSQL. **A restore of the real project has not been rehearsed.**

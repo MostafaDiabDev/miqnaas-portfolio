@@ -1,5 +1,6 @@
 // The public server over real HTTP in Cloudflare's runtime: status codes, publishing at once, outages, files, previews, headers.
 import assert from 'node:assert/strict'
+import {readFile} from 'node:fs/promises'
 import {after, before, describe, test} from 'node:test'
 import {people} from './helpers/database.mjs'
 import {signed} from './helpers/supabase.mjs'
@@ -32,6 +33,7 @@ describe('addresses', () => {
     await s.call('publisher', 'redirect_save', {p_id: null, p_source: '/حملة', p_target: '/', p_status: 302}); await settle(); assert.deepEqual(await to('حملة'), [302, '/'])
   })
   test('bad addresses and methods', async () => { for (const p of ['%', '%ff', 'a//b', '%2e%2e/%2e%2e/etc/passwd', 'x%00', '%5Cevil.test']) assert.ok([400, 404].includes(await status(p)), p); assert.equal(await status('', {method: 'POST'}), 405); assert.equal(await status('', {method: 'HEAD'}), 200); assert.equal((await to('//evil.test/projects/scent'))[1].includes('evil'), false) })
+  test('the 3D wing arrives compressed and complete', async () => { const file = await readFile(new URL('../public/wing.glb', import.meta.url)); const r = await w.get('wing.glb'); assert.equal(r.headers.get('content-encoding'), 'gzip'); assert.deepEqual(Buffer.from(await r.arrayBuffer()), file) })
   test('search files', async () => { const x = await (await w.get('sitemap.xml')).text(); assert.ok(x.includes('/projects/') && x.includes('hreflang="en"') && x.includes('<lastmod>')); assert.ok(!/about|privacy|الخصوصية/.test(decodeURI(x))); const home = await (await w.get('en/')).text(); assert.ok(home.includes('"@type":"Organization"')); assert.ok((await (await w.get('en/projects/identity-starts-on-paper/')).text()).includes('BreadcrumbList')) })
 })
 describe('files', () => {

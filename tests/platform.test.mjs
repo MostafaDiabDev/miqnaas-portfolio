@@ -122,6 +122,10 @@ describe('connected assistants', () => {
     await assert.rejects(write('editor', 'c-editor', 'update_article', {action: 'save', item: a.id, version: 1, doc: doc('ai-1')}), code('PT409', 'conflict')); const e = await one(`select * from audit_events where action = 'ai_create_article_draft'`); assert.equal(e.client, 'Claude'); assert.equal(e.actor, people.editor)
     await assert.rejects(write('editor', 'c-editor', 'update_article', {action: 'save', item: a.id, version: 2, doc: doc('ai-1', {body: L('[x](javascript:alert(1))')})}), code('PT400', 'unsafe_link'))
   })
+  test('what only a person can confirm is refused by the database itself', async () => {
+    const w = (d, kind = 'page') => write('owner', 'c-owner', 'create_page_draft', {action: 'create', kind, key: 'p-' + ++n, doc: {...doc('p-' + n), ...d}}); for (const [d, kind] of [[{legal: true, approved: true}], [{concept: false}, 'project']]) await assert.rejects(w(d, kind), code('PT403', 'person_only')); for (const kind of ['client', 'testimonial', 'global', 'template']) await assert.rejects(w({}, kind), code('PT400', 'wrong_kind'))
+    const p = await w({legal: true, approved: false}); await assert.rejects(write('owner', 'c-owner', 'update_page', {action: 'save', item: p.id, version: 1, doc: {...doc('p-' + n), legal: true, approved: true}}), code('PT403', 'person_only'))
+  })
   test('search-only access cannot change the text', async () => {
     const id = (await draft('seo-only')).id; await connect('administrator', 'c-seo', ['seo:read', 'seo:draft']); const w = d => write('administrator', 'c-seo', 'update_seo', {action: 'save', item: id, version: 1, doc: d})
     await assert.rejects(w(doc('seo-only', {tag: 'x'})), code('PT403', 'scope_missing')); assert.equal((await w(doc('seo-only', {seo: {title: L('بحث')}}))).version, 2)

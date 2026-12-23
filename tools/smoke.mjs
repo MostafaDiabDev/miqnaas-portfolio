@@ -1,0 +1,12 @@
+// Is a deployed server really working?   node tools/smoke.mjs https://address/   Reads public addresses only.
+const site = process.argv[2]?.replace(/\/?$/, '/'), problems = []; if (!site) throw Error('Give the address of the site')
+const check = async (name, path, test, options) => { try { const r = await fetch(site + path, {redirect: 'manual', signal: AbortSignal.timeout(15000), ...options}), text = await r.text(), wrong = await test(r, text); console.log(wrong ? '✖' : '✔', name, wrong || ''); if (wrong) problems.push(name) } catch (e) { console.log('✖', name, e.message); problems.push(name) } }
+const is = status => r => r.status === status ? '' : `expected ${status}, got ${r.status}`, expected = process.env.EXPECT_RELEASE
+await check('server answers', 'healthz', (r, t) => is(200)(r) || (expected && JSON.parse(t).release !== expected ? 'another release is running: ' + JSON.parse(t).release : ''))
+await check('content is live', 'readyz', (r, t) => is(200)(r) || (JSON.parse(t).ready ? '' : t))
+for (const [name, path, lang] of [['Arabic home', '', 'ar'], ['English home', 'en/', 'en']]) await check(name, path, (r, t) => is(200)(r) || (!t.includes(`lang="${lang}"`) || !t.includes('class="hero"') ? 'content is missing' : (/REPLACE/.test(t) || !/localhost/.test(site) && /localhost/.test(t)) ? 'wrong address in the page' : !r.headers.get('content-security-policy')?.includes("frame-ancestors 'none'") ? 'security headers are missing' : ''))
+await check('missing page is 404', 'smoke-test-missing-page/', is(404)); await check('sitemap', 'sitemap.xml', (r, t) => is(200)(r) || (t.includes('<loc>' + site) ? '' : 'other addresses in the sitemap')); await check('robots', 'robots.txt', is(200))
+await check('studio', 'admin/', (r, t) => is(200)(r) || (/frame-ancestors 'none'/.test(r.headers.get('content-security-policy') || '') && t.includes('admin.js') ? '' : 'headers or page are wrong')); await check('refresh needs sign-in', 'api/refresh', is(401), {method: 'POST'})
+await check('AI Connect asks for sign-in', 'mcp', r => is(401)(r) || (/resource_metadata=/.test(r.headers.get('www-authenticate') || '') ? '' : 'no metadata address'), {method: 'POST', headers: {'content-type': 'application/json'}, body: '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'})
+await check('AI Connect metadata', '.well-known/oauth-protected-resource/mcp', (r, t) => is(200)(r) || (JSON.parse(t).resource === site + 'mcp' ? '' : 'wrong resource'))
+console.log(problems.length ? `${problems.length} failed` : 'All good'); process.exit(problems.length ? 1 : 0)

@@ -1,3 +1,5 @@
+> **Built since.** This was the design. What exists is described in [../platform/06-ai-connect.md](../platform/06-ai-connect.md).
+
 # ChatGPT and Claude through MCP: design, not built
 
 Nothing in this release pretends to be an MCP server. It needs a process that runs on the internet, which GitHub Pages cannot provide.

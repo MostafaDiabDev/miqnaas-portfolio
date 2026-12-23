@@ -1,0 +1,63 @@
+# Staging, then production, both started by hand. Production also waits for a person if the "production"
+# environment has required reviewers (Settings, Environments). GitHub Pages keeps running on its own
+# (deploy.yml) until the move is approved.
+name: Release server
+
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Where to
+        type: choice
+        options: [staging, production]
+        default: staging
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ inputs.target }}
+
+jobs:
+  tests:
+    uses: ./.github/workflows/test.yml
+
+  staging:
+    needs: tests
+    runs-on: ubuntu-latest
+    environment: staging
+    steps: &deploy
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Build for this environment
+        run: npm run build:server
+        env:
+          ENVIRONMENT: ${{ github.job }}
+      - run: node tools/check.mjs dist-server
+      - name: Deploy
+        run: npx wrangler deploy --env ${{ github.job }} --var RELEASE:${{ github.sha }}
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+      - name: Is it really working?
+        id: smoke
+        run: for i in 1 2 3; do sleep 8; node tools/smoke.mjs "$(node -p "JSON.parse(require('fs').readFileSync('wrangler.jsonc','utf8').replace(/^\s*\/\/.*$/gm,'')).env['${{ github.job }}'].vars.SITE_URL")" && exit 0; done; exit 1
+        env:
+          EXPECT_RELEASE: ${{ github.sha }}
+      - name: Go back to the release before
+        if: failure() && steps.smoke.outcome == 'failure'
+        run: npx wrangler rollback --env ${{ github.job }} --yes --message "Smoke test failed for ${{ github.sha }}"
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+
+  production:
+    needs: staging            # the same commit has just passed on staging
+    if: inputs.target == 'production' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: production
+    steps: *deploy

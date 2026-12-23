@@ -4,7 +4,8 @@
 //   TARGET=server writes only scripts, styles, files and the studio, for the server in worker/. Pages are made per visit.
 //   ENVIRONMENT=staging|production takes the addresses from wrangler.jsonc, so the two can never disagree.
 import {build} from 'esbuild'
-import {cp, mkdir, readFile, readdir, writeFile} from 'node:fs/promises'
+import {cp, mkdir, readFile, readdir, rm, writeFile} from 'node:fs/promises'
+import {gzipSync} from 'node:zlib'
 import {rows as seed} from '../content/seed.mjs'
 import * as config from '../src/config.js'
 import {en} from '../src/en.js'
@@ -56,6 +57,8 @@ for (const file of (await readdir('src/admin')).filter(f => f.endsWith('.html'))
 await build({...shared, entryPoints: ['src/app.js', 'src/styles.css', 'src/sections.css', 'src/blocks.css'], outdir: out, splitting: true, chunkNames: 'cinema-[hash]'})
 await build({...shared, entryPoints: ['src/admin/admin.js', 'src/admin/preview.js', 'src/admin/admin.css', 'src/admin/preview.css'].filter(f => !process.env.SITE_ONLY || /admin\.css$/.test(f)), outdir: out + '/admin', splitting: true, chunkNames: 'studio-[hash]'})
 if (server) {
+  // Cloudflare does not compress 3D files by itself. The server sends this one compressed, a third of the size.
+  await writeFile(out + '/wing.glb.gz', gzipSync(await readFile('public/wing.glb'), {level: 9})); await rm(out + '/wing.glb')
   // Files are served before the server code runs, so their headers are written here.
   const db = supabaseUrl.replace(/\/$/, ''), base = "default-src 'none'; script-src 'self'; font-src 'self'; form-action 'none'; base-uri 'none'", files = `img-src 'self' data: blob: ${db}; media-src 'self' ${db}; connect-src 'self' ${db}`
   await writeFile(out + '/_headers', `/*
@@ -68,6 +71,10 @@ if (server) {
   Cache-Control: public, max-age=31536000, immutable
 /*.woff2
   Cache-Control: public, max-age=31536000, immutable
+/*.webp
+  Cache-Control: public, max-age=86400
+/*.png
+  Cache-Control: public, max-age=86400
 /admin/*
   Referrer-Policy: no-referrer
   X-Robots-Tag: noindex, nofollow

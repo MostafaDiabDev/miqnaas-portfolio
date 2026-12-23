@@ -19,7 +19,7 @@ test('desktop, tablet and phone: 3D, no overflow, menu, case pages, accordion, f
 })
 test('static pages under the base path', async () => {
   for (const [path, title] of [['projects/رائحة-تحكى-بالصورة/', 'رائحة تُحكى بالصورة'], ['en/services/brand-strategy/', 'Brand strategy'], ['en/projects/identity-starts-on-paper/', 'Identity starts on paper']]) {
-    const page = await w.open(path); assert.equal(await page.title(), title); assert.equal(await page.locator('link[hreflang]').count(), 3); JSON.parse(await page.locator('script[type="application/ld+json"]').textContent())
+    const page = await w.open(path); assert.equal(await page.title(), title); assert.equal(await page.locator('link[hreflang]').count(), 3); assert.equal((await page.locator('script[type="application/ld+json"]').allTextContents()).map(JSON.parse).length, 2)
     assert.equal(await page.evaluate(() => [...document.images].filter(i => i.loading !== 'lazy' && i.complete && !i.naturalWidth).length), 0); await page.context().close()
   }
   const lost = await w.open('nothing-here/'); await lost.getByText('الصفحة غير موجودة').waitFor()

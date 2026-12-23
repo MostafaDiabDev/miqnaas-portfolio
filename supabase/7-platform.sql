@@ -1,5 +1,6 @@
 -- Miqnaas Production Platform: connected assistants, staged publishing, redirects, private previews,
 -- live-site version, monitoring. Run after 6-alerts.sql. Adds only; safe to run again; keeps every row.
+-- Do not run 4-studio.sql after this file: it holds older rules. The database refuses it.
 
 -- ---------------------------------------------------------------- 1. configuration
 -- mcp_resource: address of the MCP server. Empty means that no assistant can connect at all.
@@ -595,8 +596,14 @@ begin
     if it.id is null or not private.scope_reads(it.kind) then raise exception 'not_found' using errcode = 'PT404'; end if;
     if it.version <> ver then raise exception 'conflict' using errcode = 'PT409', detail = it.version::text; end if;
   end if;
+  -- Confirmations that only a person can give, whichever way the call arrives.
+  if p_args ->> 'action' in ('create', 'save') and exists (select 1 from unnest(array['approved', 'authorized', 'verified']) f where coalesce(doc -> f, 'false') = 'true' and coalesce(it.draft -> f, 'false') <> 'true')
+  or p_args ->> 'action' in ('create', 'save') and coalesce(it.kind, p_args ->> 'kind') = 'project' and coalesce(doc -> 'concept', 'true') = 'false' and coalesce(it.draft -> 'concept', 'true') <> 'false' then
+    raise exception 'person_only' using errcode = 'PT403', detail = 'approval';
+  end if;
   case p_args ->> 'action'
     when 'create' then
+      if coalesce(p_args ->> 'kind', '') not in ('page', 'project', 'service', 'article') then raise exception 'wrong_kind' using errcode = 'PT400'; end if;
       if not 'content:draft' = any (c.scopes) then raise exception 'scope_missing' using errcode = 'PT403', detail = 'content:draft'; end if;
       out := public.content_create(p_args ->> 'kind', p_args ->> 'key', doc);
     when 'save' then
