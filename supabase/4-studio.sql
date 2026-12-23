@@ -242,6 +242,14 @@ begin
   if missing is not null then raise exception 'media_not_public' using errcode = 'PT400', detail = missing::text; end if;
 end $$;
 
+-- Evidence is for the team: it is required for publishing and never published itself.
+create or replace function private.public_doc(doc jsonb) returns jsonb language plpgsql immutable set search_path = '' as $$
+begin
+  if jsonb_typeof(doc) = 'object' then return coalesce((select jsonb_object_agg(key, private.public_doc(value)) from jsonb_each(doc) where key <> 'evidence'), '{}'::jsonb); end if;
+  if jsonb_typeof(doc) = 'array' then return coalesce((select jsonb_agg(private.public_doc(value) order by n) from jsonb_array_elements(doc) with ordinality as e(value, n)), '[]'::jsonb); end if;
+  return doc;
+end $$;
+
 create or replace function private.sync_item(item public.content_items) returns void language plpgsql security definer set search_path = '' as $$
 declare loc text;
 begin
@@ -332,7 +340,7 @@ begin
     into files from public.media_assets m join private.ids_in(it.draft) i on i = m.id;
   insert into public.published_content as p (item_id, kind, key, slug_ar, slug_en, sort, featured_rank, data, revision_id, published_at)
   values (it.id, it.kind, it.key, nullif(it.draft #>> '{slug,ar}', ''), nullif(it.draft #>> '{slug,en}', ''), it.sort, it.featured_rank,
-    it.draft || jsonb_build_object('media', files), made, clock_timestamp())
+    private.public_doc(it.draft) || jsonb_build_object('media', files), made, clock_timestamp())
   on conflict (item_id) do update set slug_ar = excluded.slug_ar, slug_en = excluded.slug_en, sort = excluded.sort, featured_rank = excluded.featured_rank,
     data = excluded.data, revision_id = excluded.revision_id, published_at = excluded.published_at;
   update public.content_items set published_version = version, published_at = clock_timestamp(), review_version = null where id = p_item;

@@ -25,3 +25,12 @@ test('stored settings are never trusted', () => {
   assert.deepEqual(readForm(null, {ar: ['قديم'], en: []}).budgets, [{ar: 'قديم', en: 'قديم'}], 'ranges saved in the first dashboard still work')
   assert.deepEqual(readMotion({reveal: 99999, quality: '<x>', wing: false}), {enabled: true, wing: false, scenes: true, hover: true, intensity: 'full', reveal: 1400, quality: 'auto'})
 })
+test('the browser fetches content only when something newer is published', async () => {
+  const {published} = await import('../src/cms.js'), asked = [], real = globalThis.fetch, rows = [{item_id: '1', kind: 'page', key: 'home', sort: 0, featured_rank: null, published_at: '2026-12-23T10:00:00+00:00', data: {title: {ar: 'x'}}}]
+  globalThis.fetch = async url => { asked.push(String(url)); return new Response(JSON.stringify(rows), {headers: {'content-range': '0-0/1'}}) }
+  try {
+    assert.equal(await published({stamp: '2026-12-23T10:00:00+00:00/1'}), null); assert.equal(asked.length, 1)
+    const site = await published({stamp: '2026-12-22T10:00:00+00:00/1'}); assert.equal(asked.length, 3); assert.equal(site.stamp, '2026-12-23T10:00:00+00:00/1')
+    globalThis.fetch = async () => { throw TypeError('offline') }; assert.equal(await published({stamp: 'x'}), null)
+  } finally { globalThis.fetch = real }
+})

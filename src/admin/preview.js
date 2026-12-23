@@ -36,8 +36,15 @@ function canvas() {
     if (e.source !== parent || e.origin !== location.origin || !e.data?.studio) return
     const m = e.data
     if (m.type === 'render') { state = m; draw() }
-    if (m.type === 'pick') { if (state) state.picked = m.id; mark(m.id); if (m.scroll && m.id) { const n = main.querySelector(`[data-block="${CSS.escape(m.id)}"]`); (n?.classList.contains('block') ? n.firstElementChild : n)?.scrollIntoView({block: 'start', behavior: 'auto'}) } }
+    if (m.type === 'pick') { if (state) state.picked = m.id; mark(m.id); if (m.scroll) reveal(m.id) }
   })
+  let waiting = null                                                     // picked before it was drawn
+  function reveal(id) {
+    const n = id ? main.querySelector(`[data-block="${CSS.escape(id)}"]`) : null, at = n?.classList.contains('block') ? n.firstElementChild : n
+    waiting = at ? null : id
+    // scrollTo, not scrollIntoView: the latter also scrolls the studio around this frame.
+    if (at) scrollTo({top: at.getBoundingClientRect().top + scrollY - 20, behavior: 'instant'})
+  }
   function draw() {
     const {site, blobs, blocks, lang, home, writes} = state, c = context(site, {locale: lang, root: '../', home, edit: true, storage, blobs})
     const look = JSON.stringify([lang, site.theme, site.header, site.footer])
@@ -56,6 +63,8 @@ function canvas() {
     }
     if (keep.length !== main.children.length || keep.some((n, i) => main.children[i] !== n)) main.replaceChildren(...keep)
     mark(state.picked)
+    if (!draw.done) { draw.done = true; waiting ||= state.picked }          // the section may have been chosen while this frame was loading
+    if (waiting) reveal(waiting)
   }
   document.addEventListener('click', e => {
     e.preventDefault()

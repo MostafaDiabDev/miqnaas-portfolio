@@ -158,6 +158,9 @@ describe('content', () => {
     }
     const {id} = await make('owner', 'claim-ok', {results: [{value: '40%', label: L('نمو'), evidence: 'تقرير موقّع'}]})
     await publish('owner', id)
+    const [live] = await s.as('visitor', `select data from published_content where key = 'claim-ok'`)
+    assert.deepEqual(live.data.results, [{value: '40%', label: L('نمو')}], 'visitors see the figure, never the evidence')
+    assert.equal((await s.db.query('select draft from content_items where id = $1', [id])).rows[0].draft.results[0].evidence, 'تقرير موقّع')
   })
   test('order and featured reach the public table; only published projects can be featured', async () => {
     const a = (await make('owner', 'f-a')).id, b = (await make('owner', 'f-b')).id

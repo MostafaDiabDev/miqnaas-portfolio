@@ -170,9 +170,10 @@ function start(s) {
   })
 }
 // Give newer content a short head start before anything moves; after that the baked page stands.
+if (!reduced && $('.sequence') && baked.settings?.motion?.wing !== false) import('./cinema.js').catch(() => {})      // fetched while we ask
 const late = ms => new Promise(r => setTimeout(r, ms, null))
 // The studio's preview page brings its own content and must not be replaced by the public one.
-Promise.all([page.dataset.preview ? null : Promise.race([published(), late(route ? 1500 : 6000)]), Promise.race([settings(), late(1500)])]).then(([newer, s]) => {
+Promise.all([page.dataset.preview ? null : Promise.race([published({stamp: route ? baked.stamp : ''}), late(route ? 1500 : 6000)]), Promise.race([settings(), late(1500)])]).then(([newer, s]) => {
   try { if (newer && newer.stamp !== baked.stamp) swap(newer); else if (!route) { route = find(baked); if (route) swap(baked); else show404() } } catch (e) { console.warn('Miqnaas: kept the built page', e) }
   start(s || baked.settings)
 })

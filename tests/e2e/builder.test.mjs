@@ -71,6 +71,15 @@ test('preview, publish, public page, restore', async () => {
   await owner.getByRole('button', {name: 'History'}).click(); await owner.locator('.history li', {hasText: 'Published'}).first().getByRole('button', {name: 'Restore as draft'}).click(); await owner.locator('dialog').last().getByRole('button', {name: 'Restore', exact: true}).click(); await owner.getByText('Restored as a draft.').waitFor()
   assert.equal((await item()).draft.blocks[3].props.title.ar, 'من المالك'); assert.notEqual((await item()).published_version, (await item()).version)
 })
+test('choosing a section moves the canvas, never the studio', async () => {
+  await w.go(owner, '#/builder'); await owner.locator('.layers li').nth(7).locator('.layer').click(); await until(async () => await canvas(owner).locator('html').evaluate(() => scrollY) > 1000, 'canvas moved')
+  assert.equal(await owner.evaluate(() => scrollY), 0); assert.ok(await owner.evaluate(() => document.documentElement.scrollHeight <= innerHeight)); assert.ok(await owner.getByRole('button', {name: 'Publish', exact: true}).isVisible())
+})
+test('a section chosen while the canvas is still loading is shown once it is ready', async () => {
+  await w.go(owner, '#/page'); await owner.route('**/admin/preview.js', async r => { await new Promise(x => setTimeout(x, 900)); await r.continue() })
+  await w.go(owner, '#/builder'); await owner.locator('.layers li').nth(7).locator('.layer').click(); assert.equal(await blocks(owner).count(), 0)
+  await until(async () => await canvas(owner).locator('html').evaluate(() => scrollY) > 1000, 'shown late'); await owner.unroute('**/admin/preview.js')
+})
 test('the wing is protected and legal pages wait for approval', async () => {
   await w.go(owner, '#/builder'); await owner.locator('.layers li').first().locator('.layer').click(); await owner.getByText('The wing engine is protected').waitFor()
   assert.equal(await blocks(owner).count(), 10)

@@ -34,7 +34,7 @@ test('publish needs valid content, then the project has a public page at once', 
   const page = await w.open('en/projects/test-project/')
   await page.locator('.case-hero h1', {hasText: 'Test project'}).waitFor()
   assert.equal(await page.locator('main img[src=x], main script').count(), 0); assert.ok((await page.locator('.case-text').textContent()).includes('<img src=x'))
-  assert.ok(!(await page.content()).includes('Signed report') || await page.locator('main', {hasText: 'Signed report'}).count() === 0)
+  assert.ok(!JSON.stringify(await published(key)).includes('Signed report'), 'evidence stays private')
 })
 test('featured order drives the wing; nothing breaks with fewer, other or archived projects', async () => {
   await w.go(owner, '#/project')

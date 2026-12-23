@@ -4,6 +4,9 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  # Pages published in the studio appear at once; this turns them into static pages twice a day.
+  schedule:
+    - cron: '17 3,15 * * *'
 
 permissions:
   contents: read
