@@ -1,7 +1,6 @@
 // Turns a project photo into a small lit scene, using the maps from tools/build_depth.py.
 // At rest it is the photo itself; the pointer (or a slow drift on touch) moves the
 // viewpoint and the light. The <img> stays underneath and is the fallback.
-const base = new URL('.', import.meta.url)
 const {min, max, abs, exp, sin, cos} = Math
 
 const vertex = `#version 300 es
@@ -81,7 +80,10 @@ const idle = () => new Promise(r => (window.requestIdleCallback || setTimeout)(r
 let weak = false                                              // this device could not keep up: photos only from now on
 
 /** Adds a live canvas over `img`. `area` is where the pointer counts. Returns a stop function. */
-export function enliven(img, index, area) {
+const kinds = {object: 0, paper: 1, glass: 2}
+export function enliven(img, {map, scene, area, quality = 'auto'}) {
+  const index = kinds[scene]
+  if (index === undefined || !map) return () => {}
   let gl, at, canvas, frame = 0, last = 0, t = 0, on = false, started = false, dead = false
   let x = 0, y = 0, gx = 0, gy = 0, held = 0, slow = 0, count = 0
   const early = new IntersectionObserver(([e]) => {
@@ -93,7 +95,7 @@ export function enliven(img, index, area) {
   early.observe(area); observer.observe(area)
 
   async function begin() {
-    const [photo, maps] = await Promise.all([load(img.currentSrc || img.src), load(new URL(`${index + 1}-map.webp`, base))])
+    const [photo, maps] = await Promise.all([load(img.currentSrc || img.src), load(map)])
     if (dead) return
     canvas = document.createElement('canvas')
     const scale = min(1, max(.5, area.clientHeight * min(devicePixelRatio, 1.5) / photo.height))
@@ -129,7 +131,7 @@ export function enliven(img, index, area) {
     x += (tx - x) * k; y += (ty - y) * k
     draw()
     // If this device cannot keep up, halve the pixels once, then keep the photo.
-    if (gap < 1000) { count++; slow += gap > 60 ? 3 : gap > 26 ? 1 : 0 }
+    if (gap < 1000 && quality !== 'high') { count++; slow += gap > 60 ? 3 : gap > 26 ? 1 : 0 }
     if (slow > 24) {
       if (canvas.width < 800 || gap > 60) { weak = dead = true; canvas.classList.remove('on'); return }
       canvas.width *= .55; canvas.height *= .55; gl.viewport(0, 0, canvas.width, canvas.height); count = slow = 0

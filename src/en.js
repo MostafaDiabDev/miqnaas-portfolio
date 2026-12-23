@@ -3,7 +3,7 @@ export const en = {
   'مقناص | Miqnaas': 'Miqnaas | Digital studio',
   'من هوية علامتك إلى تجربة متجرك، نصمّم كل خطوة حول هدفك.': 'From your brand identity to your store, we design every step around your goal.',
   'نحوّل طموحك إلى أثر يُرى.': 'Ambition, made visible.',
-  'تخطَّ إلى الأعمال': 'Skip to the work',
+  'تخطَّ إلى المحتوى': 'Skip to content',
   'miqnaas. الرئيسية': 'miqnaas. home',
   'miqnaas. العودة للأعلى': 'miqnaas. back to top',
   'القائمة': 'Menu',
@@ -141,4 +141,12 @@ export const en = {
   'العودة للموقع': 'Back to the site',
   'تحقّق من البريد الإلكتروني وحاول مرة أخرى.': 'Check the email address and try again.',
   'تعذّر إرسال الطلب. تحقّق من الاتصال وحاول مرة أخرى.': 'Your brief was not sent. Check your connection and try again.',
+  'الشركة أو العلامة': 'Company or brand',
+  'احكي لنا أكثر': 'Tell us more',
+
+  // CMS pages
+  'التحدي': 'Challenge', 'الاستراتيجية': 'Strategy', 'الحل': 'Solution',
+  'اقرأ المقال': 'Read the article',
+  'قبل وبعد': 'Before and after',
+  'الصفحة غير موجودة': 'Page not found',
 }

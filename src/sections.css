@@ -1,6 +1,6 @@
 /* Sections below the hero. The plain rules are the complete static page (no script,
    reduced motion). Everything under .motion adds the scroll-driven version. */
-h3{margin:0;font-size:clamp(28px,4.4vw,96px);line-height:1.45;text-wrap:balance}
+h3{margin:0;font-size:calc(clamp(28px,4.4vw,96px)*var(--scale,1));line-height:1.45;text-wrap:balance}
 .stick{position:relative}
 .feather{display:block;height:auto}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin:0;padding:0;list-style:none}
@@ -8,7 +8,7 @@ h3{margin:0;font-size:clamp(28px,4.4vw,96px);line-height:1.45;text-wrap:balance}
 .pill.big{min-height:64px;padding:12px 48px;font-size:19px}
 header:after{content:'';position:absolute;inset:auto 0 0;height:2px;background:var(--ember);transform:scaleX(var(--page,0));transform-origin:right}
 [dir=ltr] header:after,[dir=ltr] .journey:before{transform-origin:left!important}
-[dir=ltr] .case small,[dir=ltr] .case-hero small,[dir=ltr] #process .steps span{text-align:left!important}
+[dir=ltr] .case small,[dir=ltr] .case-hero small,[dir=ltr] :is(#process,.b-process) .steps span{text-align:left!important}
 [dir=ltr] .next{text-align:right}
 @media(min-width:901px){[dir=ltr] .case .caption{left:50vw}}
 [dir=ltr] .motion .journey:before{transform-origin:top left!important}
@@ -16,14 +16,14 @@ header:after{content:'';position:absolute;inset:auto 0 0;height:2px;background:v
 /* statement */
 .idea{background:var(--night);color:var(--paper)}
 .idea .stick{display:flex;align-items:center;min-height:70vh;padding:10vh var(--gutter);overflow:hidden}
-.idea p{position:relative;margin:0;max-width:13em;font-weight:700;font-size:clamp(38px,7.4vw,170px);line-height:1.5;text-wrap:balance}
+.idea p{position:relative;margin:0;max-width:13em;font-weight:700;font-size:calc(clamp(38px,7.4vw,170px)*var(--scale,1));line-height:1.5;text-wrap:balance}
 .idea .feather{position:absolute;left:-4vw;bottom:5vh;width:min(60vw,110vh)}
 
 /* projects */
-section#work{padding:0;background:var(--paper)}
-#work .intro{padding:9vw var(--gutter) 5vw}
-#work .intro h2{font-size:clamp(38px,7vw,150px);line-height:1.4;margin:10px 0 16px}
-#work .intro p{max-width:32em;margin:0;font-size:clamp(17px,1.4vw,26px)}
+section:is(#work,.b-work){padding:0;background:var(--paper)}
+:is(#work,.b-work) .intro{padding:9vw var(--gutter) 5vw}
+:is(#work,.b-work) .intro h2{font-size:calc(clamp(38px,7vw,150px)*var(--scale,1));line-height:1.4;margin:10px 0 16px}
+:is(#work,.b-work) .intro p{max-width:32em;margin:0;font-size:clamp(17px,1.4vw,26px)}
 .case .stick{overflow:hidden;color:#fff;background:var(--paper)}
 .case .frame{height:80vh;overflow:hidden}
 .case img,.live{display:block;width:100%;height:100%;object-fit:cover}
@@ -35,29 +35,29 @@ section#work{padding:0;background:var(--paper)}
 .case .caption p{max-width:34em;margin:4px 0 24px;font-size:clamp(16px,1.3vw,24px)}
 
 /* services */
-#services summary{padding:26px 0;font-size:clamp(26px,4.6vw,92px);line-height:1.5;justify-content:flex-start;gap:3vw}
-#services .no{font:500 clamp(14px,1.1vw,20px) Inter,Arial,sans-serif;color:var(--rust);min-width:2em}
-#services .name{margin-inline-end:auto;transition:translate var(--slow) var(--ease)}
-#services .more{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px 40px;padding:0 0 34px;padding-inline-start:calc(2em + 3vw)}
-#services .more p{margin:0;font-size:clamp(17px,1.4vw,26px)}
+:is(#services,.b-services) summary{padding:26px 0;font-size:clamp(26px,4.6vw,92px);line-height:1.5;justify-content:flex-start;gap:3vw}
+:is(#services,.b-services) .no{font:500 clamp(14px,1.1vw,20px) Inter,Arial,sans-serif;color:var(--rust);min-width:2em}
+:is(#services,.b-services) .name{margin-inline-end:auto;transition:translate var(--slow) var(--ease)}
+:is(#services,.b-services) .more{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px 40px;padding:0 0 34px;padding-inline-start:calc(2em + 3vw)}
+:is(#services,.b-services) .more p{margin:0;font-size:clamp(17px,1.4vw,26px)}
 .peek,.disc{position:fixed;top:0;left:0;z-index:4;pointer-events:none;opacity:0;transition:opacity .35s var(--ease),scale .5s var(--ease);scale:.7}
 .peek.on,.disc.on{opacity:1;scale:1}
 .peek{width:22vw;aspect-ratio:1.25;margin:-9vw 0 0 -26vw;overflow:hidden;background:var(--night)}
 .peek img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transform:scale(1.15);transition:opacity .4s var(--ease),transform .8s var(--ease)}
 .peek img.on{opacity:1;transform:none}
 .disc{display:grid;place-items:center;width:104px;height:104px;margin:-52px 0 0 -52px;border-radius:50%;background:var(--ember);color:#000;font-weight:700}
-@media(hover:hover){#services details:hover .name{translate:calc(-1.6vw*var(--dir)) 0}}
+@media(hover:hover){:is(#services,.b-services) details:hover .name{translate:calc(-1.6vw*var(--dir)) 0}}
 
 /* finder */
-#finder h2{font-size:clamp(34px,5.4vw,120px)}
+:is(#finder,.b-finder) h2{font-size:calc(clamp(34px,5.4vw,120px)*var(--scale,1))}
 .options button{padding:22px 24px;font-size:clamp(17px,1.4vw,26px)}
 #match img{aspect-ratio:1.7}
 
 /* impact */
-#impact small{color:var(--ink)}
-section#impact{padding:0;background:var(--night)}
+:is(#impact,.b-impact) small{color:var(--ink)}
+section:is(#impact,.b-impact){padding:0;background:var(--night)}
 .flood{background:var(--ember);padding:9vw var(--gutter)}
-.flood h2{font-size:clamp(34px,5.8vw,130px);line-height:1.4;max-width:12em;margin:10px 0 20px}
+.flood h2{font-size:calc(clamp(34px,5.8vw,130px)*var(--scale,1));line-height:1.4;max-width:12em;margin:10px 0 20px}
 .journey{display:grid;grid-template-columns:repeat(4,1fr);margin:6vh 0 0;padding:0;list-style:none;position:relative;font-weight:700;font-size:clamp(15px,1.6vw,32px)}
 .journey:before{content:'';position:absolute;top:10px;inset-inline:0;height:3px;background:var(--ink);transform:scaleX(var(--draw,1));transform-origin:right}
 .journey li{position:relative;padding-top:38px}
@@ -65,22 +65,22 @@ section#impact{padding:0;background:var(--night)}
 .journey li:last-child:before{background:var(--paper);box-shadow:0 0 0 6px var(--ink)}
 
 /* process */
-section#process{padding:0;background:var(--night);color:var(--paper)}
-#process .stick{padding:9vw 0;overflow:hidden}
-#process .head{padding:0 var(--gutter)}
-#process small{color:var(--ember)}
-#process h2{font-size:clamp(34px,5vw,110px);margin:8px 0}
-#process .steps{display:grid;grid-template-columns:repeat(4,1fr);gap:0;padding:0 var(--gutter)}
-#process .steps li{display:block;border:0;border-top:1px solid #fff4;padding:20px 0;padding-inline-end:3vw;font-weight:400}
-#process .steps span{margin:0;color:var(--ember);font:600 clamp(70px,12vw,260px)/1.1 Inter,Arial,sans-serif;letter-spacing:-.06em;direction:ltr;text-align:right}
-#process h3{font-size:clamp(24px,2.6vw,56px)}
-#process .steps p{margin:6px 0 0;max-width:22em;color:#c9c6c0;font-size:clamp(16px,1.2vw,24px)}
-#process .feather{display:none}
+section:is(#process,.b-process){padding:0;background:var(--night);color:var(--paper)}
+:is(#process,.b-process) .stick{padding:9vw 0;overflow:hidden}
+:is(#process,.b-process) .head{padding:0 var(--gutter)}
+:is(#process,.b-process) small{color:var(--ember)}
+:is(#process,.b-process) h2{font-size:calc(clamp(34px,5vw,110px)*var(--scale,1));margin:8px 0}
+:is(#process,.b-process) .steps{display:grid;grid-template-columns:repeat(4,1fr);gap:0;padding:0 var(--gutter)}
+:is(#process,.b-process) .steps li{display:block;border:0;border-top:1px solid #fff4;padding:20px 0;padding-inline-end:3vw;font-weight:400}
+:is(#process,.b-process) .steps span{margin:0;color:var(--ember);font:600 clamp(70px,12vw,260px)/1.1 Inter,Arial,sans-serif;letter-spacing:-.06em;direction:ltr;text-align:right}
+:is(#process,.b-process) h3{font-size:calc(clamp(24px,2.6vw,56px)*var(--scale,1))}
+:is(#process,.b-process) .steps p{margin:6px 0 0;max-width:22em;color:#c9c6c0;font-size:clamp(16px,1.2vw,24px)}
+:is(#process,.b-process) .feather{display:none}
 
 /* finale */
 footer{position:relative;overflow:hidden;padding-top:14vw}
 footer>*{position:relative}
-footer h2{font-size:clamp(38px,7.4vw,160px);line-height:1.4;margin:0 0 32px}
+footer h2{font-size:calc(clamp(38px,7.4vw,160px)*var(--scale,1));line-height:1.4;margin:0 0 32px}
 footer .finale{position:absolute;inset-inline-end:-4vw;top:2vw;width:min(48vw,1100px);height:auto;opacity:.95}
 footer .logo{display:block;text-align:center;color:var(--ember);margin-top:7vw;font-size:22.6vw;line-height:1.2;letter-spacing:-.06em;white-space:nowrap}
 footer .logo span{display:inline-block}
@@ -130,18 +130,18 @@ dialog .case-hero h2{margin:0;font-size:clamp(38px,8vw,170px);line-height:1.4;an
 .motion .case .frame:after{opacity:var(--t)}
 .motion .case .caption{opacity:var(--t);transform:translate3d(0,calc((1 - var(--t))*60px),0)}
 
-.motion #impact{height:270svh;--f:clamp(0,calc(var(--p,0)/.4),1);--draw:clamp(0,calc((var(--p,0) - .5)/.36),1)}
+.motion :is(#impact,.b-impact){height:270svh;--f:clamp(0,calc(var(--p,0)/.4),1);--draw:clamp(0,calc((var(--p,0) - .5)/.36),1)}
 .motion .flood{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;padding-block:4vh;clip-path:circle(calc(10px + var(--f)*var(--f)*120vmax) at 50% 50%)}
 .motion .flood>*{opacity:clamp(0,calc((var(--f) - .45)*3.5),1)}
 .motion .journey li:before{scale:clamp(0,calc((var(--draw)*4 - var(--k))*3 + .2),1)}
 .motion .journey li{--k:0}.motion .journey li:nth-child(2){--k:1}.motion .journey li:nth-child(3){--k:2}.motion .journey li:nth-child(4){--k:2.9}
 
-.motion #process{height:420svh;--panel:58vw}
-.motion #process .stick{display:flex;flex-direction:column;justify-content:space-between;padding:6vh 0}
-.motion #process .steps{display:flex;width:max-content;padding:0 var(--gutter);transform:translate3d(calc(var(--p,0)*var(--dir)*(var(--panel)*4 - 100vw + var(--gutter)*2)),0,0)}
-.motion #process .steps li{width:var(--panel);padding-inline-end:6vw}
-.motion #process .steps span{font-size:min(20vw,36svh)}
-.motion #process .feather{display:block;position:absolute;z-index:1;width:46vw;left:50%;top:34%;transform:translate3d(calc(-50% + (.5 - var(--p,0))*60vw*var(--dir)),calc(sin(var(--p,0)*9.42rad)*9vh),0) rotate(calc(10deg - var(--p,0)*30deg)) rotateX(calc(var(--p,0)*360deg))}
+.motion :is(#process,.b-process){height:420svh;--panel:58vw}
+.motion :is(#process,.b-process) .stick{display:flex;flex-direction:column;justify-content:space-between;padding:6vh 0}
+.motion :is(#process,.b-process) .steps{display:flex;width:max-content;padding:0 var(--gutter);transform:translate3d(calc(var(--p,0)*var(--dir)*(var(--panel)*4 - 100vw + var(--gutter)*2)),0,0)}
+.motion :is(#process,.b-process) .steps li{width:var(--panel);padding-inline-end:6vw}
+.motion :is(#process,.b-process) .steps span{font-size:min(20vw,36svh)}
+.motion :is(#process,.b-process) .feather{display:block;position:absolute;z-index:1;width:46vw;left:50%;top:34%;transform:translate3d(calc(-50% + (.5 - var(--p,0))*60vw*var(--dir)),calc(sin(var(--p,0)*9.42rad)*9vh),0) rotate(calc(10deg - var(--p,0)*30deg)) rotateX(calc(var(--p,0)*360deg))}
 
 .motion footer .finale{transform:translate3d(0,calc((1 - var(--p,0))*22vh),0) rotate(calc((1 - var(--p,0))*-9deg))}
 .motion footer .logo span{transform:translate3d(0,calc(max(0,(1 - var(--p,0))*1.9 - .35 - var(--l)*-.07)*55%),0)}
@@ -153,22 +153,22 @@ dialog .case-hero h2{margin:0;font-size:clamp(38px,8vw,170px);line-height:1.4;an
 
 @media(max-width:900px){
 .idea .feather{width:115vw;left:-20vw}
-#work .intro{padding:72px var(--gutter) 40px}
+:is(#work,.b-work) .intro{padding:72px var(--gutter) 40px}
 .case .caption{padding-bottom:5vh}
 .motion .case{height:190svh}
 .motion .case .frame{clip-path:inset(calc((1 - var(--e))*16%) calc((1 - var(--e))*8%))}
-#services summary{padding:20px 0;gap:14px}
-#services .more{padding-inline-start:0;padding-bottom:26px}
+:is(#services,.b-services) summary{padding:20px 0;gap:14px}
+:is(#services,.b-services) .more{padding-inline-start:0;padding-bottom:26px}
 .flood{padding:64px var(--gutter)}
 .journey{grid-template-columns:1fr;gap:16px;font-size:18px}
 .journey:before{top:0;bottom:12px;inset-inline:10px auto;width:3px;height:auto;transform:scaleY(var(--draw,1));transform-origin:top}
 .journey li{padding:0;padding-inline-start:44px;line-height:23px}
-#process .stick{padding:64px 0}
-#process .steps{grid-template-columns:1fr;gap:28px}
-.motion #process{--panel:80vw;height:380svh}
-.motion #process .steps span{font-size:min(44vw,30svh)}
-.motion #process .feather{width:110vw;top:36%}
-.motion #process .steps{align-items:end;gap:0}
+:is(#process,.b-process) .stick{padding:64px 0}
+:is(#process,.b-process) .steps{grid-template-columns:1fr;gap:28px}
+.motion :is(#process,.b-process){--panel:80vw;height:380svh}
+.motion :is(#process,.b-process) .steps span{font-size:min(44vw,30svh)}
+.motion :is(#process,.b-process) .feather{width:110vw;top:36%}
+.motion :is(#process,.b-process) .steps{align-items:end;gap:0}
 footer{padding-top:80px}
 footer .finale{width:105vw;inset-inline-end:-30vw;top:0;opacity:.5}
 footer .logo{margin-top:120px}
@@ -185,9 +185,9 @@ footer .logo{margin-top:120px}
 .motion .journey{grid-template-columns:repeat(4,1fr);margin-top:20px;font-size:14px}
 .motion .journey:before{inset:10px 0 auto;width:auto;height:3px;transform:scaleX(var(--draw,1));transform-origin:right}
 .motion .journey li{padding:32px 0 0}
-.motion #process .steps span{font-size:25svh}.motion #process h2{font-size:9svh;margin:0}.motion #process .stick{padding:2vh 0}.motion #process h3{font-size:7svh}.motion #process .steps p{font-size:13px}.motion #process{--panel:46vw}
+.motion :is(#process,.b-process) .steps span{font-size:25svh}.motion :is(#process,.b-process) h2{font-size:9svh;margin:0}.motion :is(#process,.b-process) .stick{padding:2vh 0}.motion :is(#process,.b-process) h3{font-size:7svh}.motion :is(#process,.b-process) .steps p{font-size:13px}.motion :is(#process,.b-process){--panel:46vw}
 .idea p{font-size:min(6vw,15svh)}.idea .stick{align-items:start;padding-top:8svh}.idea .feather{width:80svh;bottom:2svh}
-.motion #process .feather{width:70svh;top:30%;z-index:0}.motion #process .steps{position:relative;z-index:1}
+.motion :is(#process,.b-process) .feather{width:70svh;top:30%;z-index:0}.motion :is(#process,.b-process) .steps{position:relative;z-index:1}
 }
 
 /* ---------- guided brief ---------- */
