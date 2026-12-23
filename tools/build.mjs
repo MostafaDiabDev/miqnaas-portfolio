@@ -20,7 +20,7 @@ if (process.env.ENVIRONMENT) {
 }
 const supabaseUrl = process.env.SUPABASE_URL || config.supabaseUrl, supabaseKey = process.env.SUPABASE_KEY || config.supabaseKey
 const out = process.argv[2] || (server ? 'dist-server' : 'dist'), site = process.env.SITE_URL || 'https://mostafadiabdev.github.io/miqnaas-portfolio/'
-const connection = {name: 'connection', setup(b) { b.onLoad({filter: /src[\\/]config\.js$/}, () => ({contents: `export const supabaseUrl = ${JSON.stringify(supabaseUrl)}, supabaseKey = ${JSON.stringify(supabaseKey)}`})) }}
+const connection = {name: 'connection', setup(b) { b.onLoad({filter: /src[\\/]config\.js$/}, () => ({contents: `export const supabaseUrl = ${JSON.stringify(supabaseUrl)}, supabaseKey = ${JSON.stringify(supabaseKey)}, onServer = ${server}`})) }}
 const shared = {bundle: true, format: 'esm', minify: true, target: ['es2022', 'safari16'], external: ['*.woff2'], legalComments: 'none', plugins: [connection]}
 const arabic = /[\u0600-\u06ff]/
 
@@ -51,7 +51,8 @@ for (const file of (await readdir('src')).filter(f => f.endsWith('.js') && f !==
 // ---------------------------------------------------------------- write
 await mkdir(out + '/admin', {recursive: true})
 await cp('public', out, {recursive: true})
-for (const file of (await readdir('src/admin')).filter(f => f.endsWith('.html'))) await cp('src/admin/' + file, `${out}/admin/${file}`)
+// GitHub Pages cannot send headers, so the pages carry their own policy. The server sends a stricter one that names the exact project.
+for (const file of (await readdir('src/admin')).filter(f => f.endsWith('.html'))) { const text = await readFile('src/admin/' + file, 'utf8'); await writeFile(`${out}/admin/${file}`, server ? text.replace(/<meta http-equiv="Content-Security-Policy"[^>]*>\n/, '') : text) }
 await build({...shared, entryPoints: ['src/app.js', 'src/styles.css', 'src/sections.css', 'src/blocks.css'], outdir: out, splitting: true, chunkNames: 'cinema-[hash]'})
 await build({...shared, entryPoints: ['src/admin/admin.js', 'src/admin/preview.js', 'src/admin/admin.css', 'src/admin/preview.css'].filter(f => !process.env.SITE_ONLY || /admin\.css$/.test(f)), outdir: out + '/admin', splitting: true, chunkNames: 'studio-[hash]'})
 if (server) {

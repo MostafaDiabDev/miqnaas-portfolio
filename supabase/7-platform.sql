@@ -3,9 +3,10 @@
 
 -- ---------------------------------------------------------------- 1. configuration
 -- mcp_resource: address of the MCP server. Empty means that no assistant can connect at all.
+-- mcp_hosts: where an assistant may send people back to after they approve it.
 -- media_delivery: "copy" while GitHub Pages serves the site, "private" once the server does.
 create table if not exists private.platform_config (key text primary key, value text not null default '');
-insert into private.platform_config values ('mcp_resource', ''), ('media_delivery', 'copy'), ('ip_salt', replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', '')) on conflict do nothing;
+insert into private.platform_config values ('mcp_resource', ''), ('mcp_hosts', 'claude.ai,claude.com,chatgpt.com,chat.openai.com,localhost,127.0.0.1'), ('media_delivery', 'copy'), ('ip_salt', replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', '')) on conflict do nothing;
 create or replace function private.config(name text) returns text language sql stable security definer set search_path = '' as $$ select value from private.platform_config where key = name $$;
 
 -- ---------------------------------------------------------------- 2. connected assistants
@@ -364,7 +365,7 @@ begin
     'unpublished_links', coalesce((select jsonb_agg(c.draft #>> '{title,ar}') from public.content_items c join private.ids_in(it.draft) i on i = c.id where c.published_version is null and c.id <> it.id), '[]'::jsonb));
 end $$;
 -- Step 2: permission, version and content are checked again under a lock, then everything changes at once.
-create or replace function public.publish_commit(p_id uuid) returns jsonb language plpgsql security definer set search_path = '' as $$
+create or replace function public.publish_commit(p_id uuid, p_note text default null) returns jsonb language plpgsql security definer set search_path = '' as $$
 declare p private.publications; it public.content_items; out jsonb; missing text;
 begin
   select * into p from private.publications where id = p_id and actor = (select auth.uid()) for update;
@@ -375,7 +376,7 @@ begin
   select f into missing from unnest(p.files) f where not exists (select 1 from storage.objects o where o.bucket_id = 'media-public' and o.name = f) limit 1;
   if missing is not null then raise exception 'media_not_public' using errcode = 'PT400', detail = missing; end if;
   update public.media_assets set public_path = path where source = 'storage' and path = any (p.files);
-  out := private.publish_now(it, p.note, p.redirects);
+  out := private.publish_now(it, coalesce(left(p_note, 300), p.note), p.redirects);
   update private.publications set state = 'published', revision_id = (out ->> 'revision')::uuid, finished_at = now() where id = p_id;
   return out;
 end $$;
@@ -521,7 +522,7 @@ end $$;
 create or replace function public.ai_status() returns jsonb language plpgsql stable security definer set search_path = '' as $$
 begin
   perform private.need_direct();
-  return jsonb_build_object('endpoint', private.config('mcp_resource'), 'all', private.can('users.manage'), 'connections', coalesce((select jsonb_agg(jsonb_build_object('id', c.id, 'client_id', c.client_id, 'client', c.client_name, 'host', c.client_host, 'user_id', c.user_id, 'mine', c.user_id = (select auth.uid()), 'scopes', c.scopes,
+  return jsonb_build_object('endpoint', private.config('mcp_resource'), 'hosts', to_jsonb(string_to_array(private.config('mcp_hosts'), ',')), 'all', private.can('users.manage'), 'connections', coalesce((select jsonb_agg(jsonb_build_object('id', c.id, 'client_id', c.client_id, 'client', c.client_name, 'host', c.client_host, 'user_id', c.user_id, 'mine', c.user_id = (select auth.uid()), 'scopes', c.scopes,
     'created_at', c.created_at, 'last_used_at', c.last_used_at, 'expires_at', c.expires_at, 'revoked_at', c.revoked_at) order by c.revoked_at is null desc, c.created_at desc)
     from private.ai_connections c where c.user_id = (select auth.uid()) or private.can('users.manage')), '[]'::jsonb));
 end $$;
@@ -531,6 +532,7 @@ declare made uuid; s text; needs text;
 begin
   perform private.need_direct(); perform private.need('content.read');
   if private.config('mcp_resource') = '' then raise exception 'ai_off' using errcode = 'PT409'; end if;
+  if not coalesce(p_client_host, '') = any (string_to_array(private.config('mcp_hosts'), ',')) then raise exception 'client_not_allowed' using errcode = 'PT403'; end if;
   if coalesce(cardinality(p_scopes), 0) = 0 then raise exception 'scope_not_allowed' using errcode = 'PT400'; end if;
   foreach s in array p_scopes loop
     needs := case s when 'content:read' then 'content.read' when 'design:read' then 'content.read' when 'media:read' then 'content.read' when 'seo:read' then 'content.read'
@@ -698,6 +700,13 @@ begin
   return query select r.user_id, coalesce(nullif(p.display_name, ''), split_part(u.email, '@', 1)::text), exists (select 1 from private.role_permissions x where x.role = r.role and x.permission = 'leads.read')
     from private.user_roles r join auth.users u on u.id = r.user_id left join public.profiles p on p.user_id = r.user_id;
 end $$;
+drop function if exists public.users_list();
+create function public.users_list() returns table (user_id uuid, email text, display_name text, role text, last_sign_in_at timestamptz, mfa boolean, invited boolean, suspended boolean) language plpgsql security definer set search_path = '' as $$
+begin
+  perform private.need('users.manage');
+  return query select u.id, u.email::text, coalesce(p.display_name, ''), r.role, u.last_sign_in_at, exists (select 1 from auth.mfa_factors f where f.user_id = u.id and f.status = 'verified'), u.invited_at is not null and u.last_sign_in_at is null, coalesce(u.banned_until > now(), false)
+    from auth.users u left join private.user_roles r on r.user_id = u.id left join public.profiles p on p.user_id = u.id order by r.role nulls last, u.email;
+end $$;
 -- Making a file public on its own is no longer possible; publish_commit() does it.
 create or replace function public.media_mark_public(p_id uuid) returns void language plpgsql security definer set search_path = '' as $$
 begin raise exception 'publish_instead' using errcode = 'PT409'; end $$;
@@ -711,7 +720,7 @@ create index if not exists media_assets_created_by on public.media_assets (creat
 do $$ declare f regprocedure; begin
   for f in select p.oid::regprocedure from pg_proc p join pg_namespace n on n.oid = p.pronamespace
     where n.nspname = 'private' or (n.nspname = 'public' and p.proname in ('site_snapshot', 'redirect_save', 'redirect_delete', 'media_verified', 'publish_begin', 'publish_commit', 'publish_abort', 'media_leftovers', 'requests_list', 'request_decide', 'preview_create', 'preview_open', 'preview_revoke',
-      'ai_status', 'ai_connect', 'ai_revoke', 'ai_history', 'connector_begin', 'connector_write', 'access_token_hook', 'system_health', 'my_access', 'content_publish', 'content_request_publish', 'team_list', 'media_mark_public')) loop
+      'ai_status', 'ai_connect', 'ai_revoke', 'ai_history', 'connector_begin', 'connector_write', 'access_token_hook', 'system_health', 'my_access', 'content_publish', 'content_request_publish', 'team_list', 'users_list', 'media_mark_public')) loop
     execute format('revoke all on function %s from public, anon, authenticated', f);
   end loop;
 end $$;
@@ -719,9 +728,9 @@ grant usage on schema private to anon;
 grant execute on function private.my_role(), private.can(text), private.is_admin(), private.direct(), private.scope_reads(text), private.may_stage(text), private.is_leftover(text, text) to authenticated;
 grant execute on function private.media_is_public(text), private.can(text) to anon;
 grant execute on function public.site_snapshot(), public.preview_open(text) to anon, authenticated;
-grant execute on function public.redirect_save(uuid, text, text, integer, boolean), public.redirect_delete(uuid), public.publish_begin(uuid, integer, text, text, boolean), public.publish_commit(uuid), public.publish_abort(uuid, text), public.media_leftovers(), public.requests_list(), public.request_decide(uuid, text),
+grant execute on function public.redirect_save(uuid, text, text, integer, boolean), public.redirect_delete(uuid), public.publish_begin(uuid, integer, text, text, boolean), public.publish_commit(uuid, text), public.publish_abort(uuid, text), public.media_leftovers(), public.requests_list(), public.request_decide(uuid, text),
   public.preview_create(uuid, integer, integer, jsonb), public.preview_revoke(uuid), public.ai_status(), public.ai_connect(text, text, text, text[], integer), public.ai_revoke(uuid), public.ai_history(uuid), public.connector_begin(text), public.connector_write(text, text, jsonb),
-  public.system_health(), public.my_access(), public.content_publish(uuid, integer, text), public.content_request_publish(uuid, integer), public.team_list(), public.media_mark_public(uuid) to authenticated;
+  public.system_health(), public.my_access(), public.content_publish(uuid, integer, text), public.content_request_publish(uuid, integer), public.team_list(), public.users_list(), public.media_mark_public(uuid) to authenticated;
 grant execute on function public.media_verified(uuid, boolean) to service_role;
 do $$ begin
   if exists (select 1 from pg_roles where rolname = 'supabase_auth_admin') then

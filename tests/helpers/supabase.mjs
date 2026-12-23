@@ -2,8 +2,10 @@
 // same functions. It answers only what the site and the studio ask for.
 import {createHash, createPublicKey, generateKeyPairSync, randomUUID, sign} from 'node:crypto'
 import {createServer} from 'node:http'
+import {handler} from '../../supabase/functions/studio-api/api.js'
 import {RESOURCE, database, people} from './database.mjs'
 
+export const SECRET = 'sb_secret_test'
 export const URL_ = 'https://test.supabase.co', PASSWORD = 'correct-horse-battery'
 const b64 = v => Buffer.from(typeof v === 'string' ? v : JSON.stringify(v)).toString('base64url')
 // Signed like Supabase signs them (ES256), so the server's own checks run for real.
@@ -40,14 +42,22 @@ export async function supabase(options) {
 
   async function answer(method, url, headers, body) {
     const p = url.pathname, json = () => JSON.parse(body.toString() || '{}'), auth = (headers.authorization || '').split(' ')[1] || '', claims = auth.includes('.') ? JSON.parse(Buffer.from(auth.split('.')[1], 'base64url')) : null
-    const who = claims?.sub ? name(claims.sub) : 'visitor', aal = {aal: claims?.aal, client: claims?.client_id, aud: claims?.client_id ? claims.aud : '', headers: Object.fromEntries(['x-request-id', 'cf-connecting-ip'].filter(k => headers[k]).map(k => [k, headers[k]]))}
+    const who = headers.apikey === SECRET ? 'service' : claims?.sub ? name(claims.sub) : 'visitor', aal = {aal: claims?.aal, client: claims?.client_id, aud: claims?.client_id ? claims.aud : '', headers: Object.fromEntries(['x-request-id', 'cf-connecting-ip'].filter(k => headers[k]).map(k => [k, headers[k]]))}
     // ---- accounts
     if (p === '/auth/v1/token') {
       const b = json()
       if (url.searchParams.get('grant_type') === 'refresh_token') { const [id, level] = b.refresh_token.split('|'); return [200, await session(id, level)] }
-      const role = b.email.split('@')[0]
+      const role = b.email.split('@')[0]; if ((await s.db.query('select 1 from auth.users where email = $1 and banned_until > now()', [b.email])).rows.length) return [400, {code: 'user_banned', msg: 'User is banned'}]
       return people[role] && b.password === PASSWORD ? [200, await session(people[role])] : [400, {code: 'invalid_credentials', msg: 'Invalid login credentials'}]
     }
+    if (p === '/functions/v1/studio-api') {
+      const inner = async (address, o = {}) => { const u = new URL(address), [status, body, type] = await answer(o.method || 'GET', u, Object.fromEntries(Object.entries(o.headers || {}).map(([k, v]) => [k.toLowerCase(), v])), Buffer.from(o.body || '')); return new Response([204, 304].includes(status) ? null : type ? body : JSON.stringify(body), {status, headers: {'content-type': type || 'application/json'}}) }
+      const r = await handler({url: state.base, key: 'public', secret: SECRET, origins: state.origins || [headers.origin], fetch: inner})(new Request(state.base + p, {method, headers: Object.fromEntries(['origin', 'authorization', 'content-type'].filter(k => headers[k]).map(k => [k, headers[k]])), body: ['GET', 'OPTIONS'].includes(method) ? undefined : body}))
+      return [r.status, r.status === 204 ? null : await r.json()]
+    }
+    if (p === '/auth/v1/invite') { if (who !== 'service') return [401, {}]; const {email} = json(); if ((await s.db.query('select 1 from auth.users where email = $1', [email])).rows.length) return [422, {code: 'email_exists', msg: 'exists'}]; const id = randomUUID(); await s.db.query('insert into auth.users (id, email, invited_at) values ($1, $2, now())', [id, email]); people[email.split('@')[0]] = id; log.push(['invite', email, url.searchParams.get('redirect_to')]); return [200, {id, email}] }
+    const account = p.match(/^\/auth\/v1\/admin\/users\/([0-9a-f-]+)$/)
+    if (account) { if (who !== 'service') return [403, {}]; if (method === 'DELETE') await s.db.query('delete from auth.users where id = $1', [account[1]]); else await s.db.query('update auth.users set banned_until = $2 where id = $1', [account[1], json().ban_duration === 'none' ? null : new Date(Date.now() + 1e12)]); return [200, {id: account[1]}] }
     if (p.endsWith('/jwks.json')) return [200, {keys: [jwk]}]
     // ---- OAuth 2.1 the way Supabase documents it: registration, PKCE, consent on our own page, tokens with client_id
     if (p.startsWith('/.well-known/oauth-authorization-server')) return [200, {issuer: state.base + '/auth/v1', authorization_endpoint: state.base + '/auth/v1/oauth/authorize', token_endpoint: state.base + '/auth/v1/oauth/token', registration_endpoint: state.base + '/auth/v1/oauth/clients/register', response_types_supported: ['code'], grant_types_supported: ['authorization_code', 'refresh_token'], code_challenge_methods_supported: ['S256'], token_endpoint_auth_methods_supported: ['none'], scopes_supported: ['openid', 'email', 'profile']}]

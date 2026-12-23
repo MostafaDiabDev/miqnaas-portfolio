@@ -8,14 +8,14 @@ export const people = Object.fromEntries(['owner', 'administrator', 'publisher',
 /** The parts of Supabase the migrations rely on, for any Postgres. */
 export const supabaseParts = `create role anon nologin; create role authenticated nologin; create role service_role nologin; create role supabase_auth_admin nologin;
     create schema auth; grant usage on schema auth to anon, authenticated;
-    create table auth.users (id uuid primary key, email text, last_sign_in_at timestamptz);
+    create table auth.users (id uuid primary key, email text, last_sign_in_at timestamptz, invited_at timestamptz, banned_until timestamptz);
     create table auth.mfa_factors (user_id uuid, status text);
     create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('test.uid', true), '')::uuid $$;
     create function auth.jwt() returns jsonb language sql stable as $$ select jsonb_strip_nulls(jsonb_build_object('aal', coalesce(nullif(current_setting('test.aal', true), ''), 'aal1'), 'client_id', nullif(current_setting('test.client', true), ''), 'aud', coalesce(nullif(current_setting('test.aud', true), ''), 'authenticated'))) $$;
     create schema storage; grant usage on schema storage to anon, authenticated;
     create table storage.buckets (id text primary key, name text, public boolean, file_size_limit bigint, allowed_mime_types text[]);
     create table storage.objects (id uuid default gen_random_uuid(), bucket_id text, name text, metadata jsonb, created_at timestamptz default now(), unique (bucket_id, name)); alter table storage.objects enable row level security;
-    grant all on storage.objects to anon, authenticated; grant usage on schema public to anon, authenticated;
+    grant all on storage.objects to anon, authenticated; alter role service_role bypassrls; grant usage on schema storage, public to service_role; grant all on storage.objects to service_role; grant usage on schema public to anon, authenticated;
     create schema vault; create table vault.decrypted_secrets (name text, decrypted_secret text);
     create function vault.create_secret(s text, n text) returns void language sql as $$ insert into vault.decrypted_secrets values (n, s) $$;
     create schema net; create table net.calls (id serial, url text, headers jsonb);
@@ -46,7 +46,7 @@ export async function database({seed = true, studio = true, platform = true, mcp
   const as = (who, query, args, aal = 'aal1') => db.transaction(async t => {
     const token = typeof aal === 'string' ? {aal} : aal || {}
     await t.query(`select set_config('test.uid', $1, true), set_config('test.aal', $2, true), set_config('test.client', $3, true), set_config('test.aud', $4, true), set_config('request.headers', $5, true)`, [people[who] || '', token.aal || 'aal1', token.client || '', token.aud || (token.client ? RESOURCE : ''), token.headers ? JSON.stringify(token.headers) : ''])
-    await t.exec('set local role ' + (who === 'visitor' ? 'anon' : 'authenticated'))
+    await t.exec('set local role ' + (who === 'visitor' ? 'anon' : who === 'service' ? 'service_role' : 'authenticated'))
     return (await t.query(query, args)).rows
   })
   const call = async (who, name, args = {}, aal) => {

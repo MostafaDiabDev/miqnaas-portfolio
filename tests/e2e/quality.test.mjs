@@ -19,7 +19,7 @@ test('desktop, tablet and phone: 3D, no overflow, menu, case pages, accordion, f
 })
 test('static pages under the base path', async () => {
   for (const [path, title] of [['projects/رائحة-تحكى-بالصورة/', 'رائحة تُحكى بالصورة'], ['en/services/brand-strategy/', 'Brand strategy'], ['en/projects/identity-starts-on-paper/', 'Identity starts on paper']]) {
-    const page = await w.open(path); assert.equal(await page.title(), title); assert.equal(await page.locator('link[hreflang]').count(), 2); JSON.parse(await page.locator('script[type="application/ld+json"]').textContent())
+    const page = await w.open(path); assert.equal(await page.title(), title); assert.equal(await page.locator('link[hreflang]').count(), 3); JSON.parse(await page.locator('script[type="application/ld+json"]').textContent())
     assert.equal(await page.evaluate(() => [...document.images].filter(i => i.loading !== 'lazy' && i.complete && !i.naturalWidth).length), 0); await page.context().close()
   }
   const lost = await w.open('nothing-here/'); await lost.getByText('الصفحة غير موجودة').waitFor()
@@ -40,7 +40,7 @@ test('accessibility: site and studio, light and dark', async t => {
   for (const path of ['', 'en/', 'en/projects/identity-starts-on-paper/', 'en/services/brand-strategy/']) { const page = await w.open(path, {reducedMotion: 'reduce'}); await page.waitForTimeout(500); await scan(page, 'site ' + path) }
   const login = await w.open('admin/'); await login.locator('[name=email]').waitFor(); await scan(login, 'login')
   const studio = await w.login('owner', {reducedMotion: 'reduce'})
-  for (const dark of ['light', 'dark']) { await studio.evaluate(d => { document.documentElement.dataset.theme = d }, dark); for (const x of ['', 'project', 'edit/c0000000-0000-4000-8000-000000000001', 'builder', 'theme', 'media', 'leads', 'form', 'alerts', 'users', 'account']) { await w.go(studio, '#/' + x); await until(() => studio.locator('main h1, main .builder').count(), x); await studio.waitForTimeout(250); await scan(studio, dark + ' ' + x) } }
+  for (const dark of ['light', 'dark']) { await studio.evaluate(d => { document.documentElement.dataset.theme = d }, dark); for (const x of ['', 'project', 'edit/c0000000-0000-4000-8000-000000000001', 'builder', 'theme', 'media', 'leads', 'form', 'alerts', 'users', 'approvals', 'redirects', 'health', 'integrations', 'account']) { await w.go(studio, '#/' + x); await until(() => studio.locator('main h1, main .builder').count(), x); await studio.waitForTimeout(250); await scan(studio, dark + ' ' + x) } }
   assert.deepEqual(found, [])
 })
 test('no script errors', () => assert.deepEqual(w.errors, []))

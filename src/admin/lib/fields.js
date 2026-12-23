@@ -97,7 +97,7 @@ export function uploadButton(done, kind) {
   const accept = {image: 'image/*', video: 'video/mp4,video/webm', audio: '.mp3,.m4a,.ogg,.wav', model: '.glb'}[kind], input = h('input', {type: 'file', hidden: true, accept: accept || '.jpg,.jpeg,.png,.webp,.avif,.gif,.mp4,.webm,.mp3,.m4a,.ogg,.wav,.glb', multiple: !kind, onchange: async () => {
     const list = [...input.files]; input.value = ''
     let id
-    for (const file of list) id = await act(go, async () => { const {forget} = await import('./env.js'), made = await env.ops.add_media(file, await size(file)); forget('media'); return made }, S('تم رفع ' + file.name, file.name + ' uploaded')) || id
+    for (const file of list) id = await act(go, async () => { const {forget} = await import('./env.js'), name = go.querySelector('span'), label = name.textContent; try { return await env.ops.add_media(file, await size(file), p => { name.textContent = p < 1 ? `${Math.round(p * 100)}%` : S('جارٍ الفحص…', 'Checking…') }) } finally { name.textContent = label; forget('media') } }, S('تم رفع ' + file.name, file.name + ' uploaded')) || id
     if (id) done(id)
   }}), go = button(S('رفع ملف', 'Upload'), () => input.click(), {ic: 'plus', kind: 'primary'})
   return h('span', go, input)
