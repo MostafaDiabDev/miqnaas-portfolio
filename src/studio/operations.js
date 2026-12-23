@@ -126,6 +126,9 @@ export function operations(db) {
       if (done) return done.version
       throw new StudioError((await ops.get_settings())?.version === version ? 'not_allowed' : 'conflict')
     },
+    // Alert addresses are private, so they have their own table and calls.
+    get_alerts: () => rpc('alerts_get'), test_alert: () => rpc('alerts_test'), retry_alerts: () => rpc('alerts_retry'),
+    save_alerts: (a, version) => rpc('alerts_save', {p_version: version, p_enabled: a.enabled, p_recipients: a.recipients, p_details: a.details, p_sender: a.sender}),
     list_events: ({action, page = 0, size = 40} = {}) => { let q = db.from('audit_events').select('*', {count: 'exact'}).order('at', {ascending: false}).range(page * size, page * size + size - 1); if (action) q = q.eq('action', action); return rows(q) },
     list_users: () => rpc('users_list'), list_team: () => rpc('team_list'),
     set_role: (user, role) => rpc('user_set_role', {p_user: user, p_role: role || null}),

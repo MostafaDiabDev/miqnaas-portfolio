@@ -14,16 +14,18 @@ import {sentence, verbList} from './overview.js'
 
 const f = (k, t, ar, en, more = {}) => ({k, t, ar, en, ...more}), opt = (v, ar, en) => ({v, ar, en})
 /** A form over site_settings with one save button. Unsaved work asks before leaving; a newer save by someone else is never overwritten. */
-async function settingsForm(title, text, fields, {read, write, extra, leave}) {
-  let row = await env.ops.get_settings(), doc = read(row), clean = JSON.stringify(doc)
+export async function settingsForm(title, text, fields, {read, write, extra, leave, load = env.ops.get_settings, store = env.ops.update_settings, done = S('تم الحفظ. يظهر التغيير للزوار عند فتح الموقع.', 'Saved. Visitors see it when they open the site.')}) {
+  let row = await load(), doc = read(row), clean = JSON.stringify(doc)
   const writes = env.can('settings.write'), body = h('div.panel'), note = h('span.save-state', {role: 'status'}), dirty = () => JSON.stringify(doc) !== clean
   const save = button(S('حفظ', 'Save'), () => act(save, async () => {
-    try { row.version = await env.ops.update_settings(write(doc), row.version) } catch (e) {
+    try { row.version = await store(write(doc), row.version) } catch (e) {
       if (e.code !== 'conflict') throw e
       if (!await confirmBox(S('غيّر شخص آخر الإعدادات', 'Someone else changed the settings'), S('هل تريد تحميل أحدث الإعدادات؟ ستفقد تعديلاتك في هذه الصفحة.', 'Load the latest settings? Your changes on this page will be lost.'), {yes: S('تحميل الأحدث', 'Load latest'), no: S('إبقاء تعديلاتي هنا', 'Keep my changes here')})) return
-      row = await env.ops.get_settings(); doc = read(row); clean = JSON.stringify(doc); paint(); return
+      body.inert = true      // an edit made while loading would be lost
+      try { row = await load(); doc = read(row); clean = JSON.stringify(doc); paint() } finally { body.inert = false }
+      return
     }
-    clean = JSON.stringify(doc); state(); toast(S('تم الحفظ. يظهر التغيير للزوار عند فتح الموقع.', 'Saved. Visitors see it when they open the site.'), 'good')
+    clean = JSON.stringify(doc); state(); toast(done, 'good'); extra?.saved?.()
   }), {kind: 'primary', disabled: !writes})
   const state = () => { note.textContent = dirty() ? S('تعديلات غير محفوظة', 'Unsaved changes') : S('محفوظ', 'Saved'); note.dataset.state = dirty() ? 'waiting' : 'saved' }
   const paint = () => { fill(body, form(fields, {read: p => p.reduce((v, k) => v?.[k], doc), write: (p, v, name) => { doc = structuredClone(doc); put(doc, p, v); state(); extra?.change?.(doc); if (!name) paint() }, disabled: !writes})); state() }
@@ -129,6 +131,7 @@ export const siteScreen = () => h('div', heading(S('إعدادات الموقع'
     }, 3)))
 export const integrationsScreen = () => h('div', heading(S('التكاملات', 'Integrations'), {text: S('الاتصالات الحقيقية فقط.', 'Real connections only.')}), h('div.columns',
   h('section.card', h('h2', 'Supabase'), later(async () => { const t = performance.now(); await env.ops.get_access(); return h('p', badge(S('متصل', 'Connected'), 'live'), ' ', S(`استجابت قاعدة البيانات خلال ${Math.round(performance.now() - t)} مللي ثانية.`, `The database answered in ${Math.round(performance.now() - t)} ms.`)) }, 1), h('p.note', S('المحتوى والطلبات والملفات والحسابات.', 'Content, requests, files and accounts.'))),
+  h('section.card', h('h2', S('تنبيهات البريد', 'Email alerts')), later(async () => { const a = await env.ops.get_alerts(); return h('p', a.failed ? badge(S('تحتاج مراجعة', 'Needs attention'), 'changed') : a.enabled ? badge(S('مفعّلة', 'On'), 'live') : badge(S('متوقفة', 'Off'), 'draft')) }, 1), h('p.note', S('ترسل عبر Resend عند وصول طلب جديد.', 'Sent through Resend when a new request arrives.')), h('a', {href: '#/alerts'}, S('إعدادات التنبيهات', 'Alert settings'))),
   h('section.card', h('h2', 'GitHub Pages'), h('p', S('يستضيف الصفحات الثابتة ويبنيها من الفرع الرئيسي.', 'Hosts the static pages and builds them from the main branch.')), h('a', {href: actionsUrl, target: '_blank', rel: 'noopener'}, S('عمليات البناء', 'Builds'))),
   h('section.card', h('h2', S('ChatGPT وClaude عبر MCP', 'ChatGPT and Claude through MCP')), h('p', badge(S('غير متاح في هذا الإصدار', 'Not in this release'))), h('p.note', S('يحتاج خادمًا يعمل باستمرار ويسجّل دخول كل مستخدم. العمليات والصلاحيات جاهزة له، والتصميم موثق في docs/studio.', 'It needs a running server that signs each person in. The operations and permissions are ready for it, and the design is documented in docs/studio.')))))
 
