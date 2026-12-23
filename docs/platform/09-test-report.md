@@ -6,7 +6,8 @@
 
 | Suite | Checks | Where it ran |
 |---|--:|---|
-| Database, rendering, alerts, operations, permissions, publishing, connections | see CI | Postgres in memory |
+| **All of the next five rows together** | **108, all passing** | GitHub Actions and here |
+| Database, rendering, alerts, operations, permissions, publishing, connections | 67 | Postgres in memory |
 | Simultaneous writes, backup and restore | 6 | Real PostgreSQL |
 | Server: addresses, outages, files, previews, headers | 14 | Cloudflare's real runtime, local |
 | MCP with the official client: sign-in, PKCE, tools, approval, revoking | 15 | same |
@@ -14,7 +15,7 @@
 | Browser: access, projects, builder, studio, quality, platform | 48 | Chromium |
 | Accessibility (axe), including all new screens, light and dark | 0 violations | Chromium |
 | WebKit, the engine of Safari | 4 pages, 3D running, nothing blocked | WebKitGTK 2.52, Linux |
-| Look, compared with the approved design | 72 pictures, all the same, largest difference 0.054% | ar, en at 390, 768, 1440, 1920 |
+| Look, compared with the approved design | 72 pictures here (largest difference 0.054%), 54 on GitHub (0%) | ar, en at 390, 768, 1440; 1920 only here |
 | Staging database, with Supabase's own tokens | 12 rules held | real Supabase |
 
 The picture test freezes the clock, so the moving wing is compared at the same instant.
@@ -50,6 +51,7 @@ Lighthouse, simulated phone, median of three, English homepage, both on this mac
 | OAuth sign-in | ✓ our side | ✓ against a stand-in | – | **no** | Turn on in Supabase |
 | AI Connect screen | ✓ | ✓ | – | | |
 | Health and logs | ✓ | ✓ | – | | Uptime service |
+| Test pipeline | ✓ | ✓ on GitHub | | | |
 | Release pipeline | ✓ | parts | **never run** | | GitHub environments |
 | Backup and restore | procedure | ✓ plain PostgreSQL | – | | Rehearse once |
 | Email alert to a real inbox | ✓ earlier | ✓ | – | **no** | `RESEND_API_KEY` |
