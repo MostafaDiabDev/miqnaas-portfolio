@@ -21,9 +21,11 @@ async function differ(a, b, name) {
   const part = n / mark.length * 100; if (part > .5) { writeFileSync(out + name + '-before.png', a); writeFileSync(out + name + '-after.png', b); await sharp(mark, {raw: {width: x.info.width, height: x.info.height, channels: 1}}).png().toFile(out + name + '-difference.png') } return part
 }
 // Every page runs on this clock. Time stands still while files load, then moves the same number of equal steps on both.
-const clock = () => { let t = 1000, id = 0, queue = []; performance.now = () => t; window.requestAnimationFrame = f => { queue.push([++id, f]); return id }; window.cancelAnimationFrame = n => { queue = queue.filter(([i]) => i !== n) }; window.__run = async (frames, ms) => { for (let i = 0; i < frames; i++) { t += ms; const now = queue; queue = []; for (const [, f] of now) f(t); if (i % 6 === 5) await new Promise(r => setTimeout(r)) } } }
+const clock = () => { const real = window.requestAnimationFrame.bind(window); window.__drawn = () => new Promise(r => real(() => real(() => setTimeout(r)))); let t = 1000, id = 0, queue = []; performance.now = () => t; window.requestAnimationFrame = f => { queue.push([++id, f]); return id }; window.cancelAnimationFrame = n => { queue = queue.filter(([i]) => i !== n) }; window.__run = async (frames, ms) => { for (let i = 0; i < frames; i++) { t += ms; const now = queue; queue = []; for (const [, f] of now) f(t); if (i % 6 === 5) await new Promise(r => setTimeout(r)) } } }
 const run = (p, frames, ms = 1000 / 60) => p.evaluate(([n, ms]) => window.__run(n, ms), [frames, ms])
 /** Lets files arrive and scripts settle without any time passing for the animations. */
+/** The browser reports scrolling and visibility only when it really draws, however slow the machine is. */
+const drawn = p => p.evaluate(() => window.__drawn())
 const lit = async p => { for (let i = 0; i < 80; i++) { if (await p.evaluate(() => [...document.querySelectorAll('.case, .case-hero')].filter(n => { const r = n.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight }).every(n => n.querySelector('canvas')))) return; await run(p, 2, 0); await p.waitForTimeout(50) } }
 const settle = async (p, real) => { const end = Date.now() + real; while (Date.now() < end) { await run(p, 2, 0); await p.waitForTimeout(40) } }
 for (const lang of langs) for (const width of widths) {
@@ -35,7 +37,7 @@ for (const lang of langs) for (const width of widths) {
     results.push({picture: `${lang} ${width} ${name}`, percent: Math.round(part * 1000) / 1000, ok: part <= allow}); await Promise.all(pages.map(p => p.context().close()))
   }
   const base = lang === 'en' ? 'en/' : '', wing = async p => { for (let i = 0; i < 400 && !await p.evaluate(() => /webgl/.test(document.querySelector('.screen')?.dataset.renderer || '')); i++) { await run(p, 2, 0); await p.waitForTimeout(40) } await settle(p, 500); await run(p, 24, 20) }
-  const heights = async (p, part) => { await wing(p); for (let i = 1; i <= 8; i++) { await p.evaluate(([part, i]) => scrollTo({top: (document.documentElement.scrollHeight - innerHeight) * part * i / 8, behavior: 'instant'}), [part, i]); await p.waitForTimeout(60); await run(p, 3, 20) } await p.waitForTimeout(250); await run(p, 3, 20); await lit(p); await settle(p, 500); await run(p, 30, 20) }
+  const heights = async (p, part) => { await wing(p); for (let i = 1; i <= 5; i++) { await p.evaluate(([part, i]) => scrollTo({top: (document.documentElement.scrollHeight - innerHeight) * part * i / 5, behavior: 'instant'}), [part, i]); await drawn(p); await run(p, 3, 20) } await drawn(p); await lit(p); await settle(p, 500); await run(p, 90, 20); await drawn(p) }
   // The live light in project photos starts when its files are there; both sides must have started before the picture is taken.
   await both(base, 'hero', wing); for (const part of [.06, .12, .3, .5, .75, 1]) await both(base, 'scroll-' + part, p => heights(p, part))
   await both(base + (lang === 'en' ? 'projects/a-scent-told-in-light/' : encodeURIComponent('projects') + '/' + encodeURIComponent('رائحة-تحكى-بالصورة') + '/'), 'project', async p => { await lit(p); await settle(p, 700); await run(p, 24, 20) })
