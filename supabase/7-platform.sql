@@ -3,10 +3,11 @@
 
 -- ---------------------------------------------------------------- 1. configuration
 -- mcp_resource: address of the MCP server. Empty means that no assistant can connect at all.
+-- project_url: this Supabase project's own address. A copy such as staging must set its own.
 -- mcp_hosts: where an assistant may send people back to after they approve it.
 -- media_delivery: "copy" while GitHub Pages serves the site, "private" once the server does.
 create table if not exists private.platform_config (key text primary key, value text not null default '');
-insert into private.platform_config values ('mcp_resource', ''), ('mcp_hosts', 'claude.ai,claude.com,chatgpt.com,chat.openai.com,localhost,127.0.0.1'), ('media_delivery', 'copy'), ('ip_salt', replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', '')) on conflict do nothing;
+insert into private.platform_config values ('mcp_resource', ''), ('mcp_hosts', 'claude.ai,claude.com,chatgpt.com,chat.openai.com,localhost,127.0.0.1'), ('media_delivery', 'copy'), ('project_url', 'https://koahkmqszjrppmledqxy.supabase.co'), ('ip_salt', replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', '')) on conflict do nothing;
 create or replace function private.config(name text) returns text language sql stable security definer set search_path = '' as $$ select value from private.platform_config where key = name $$;
 
 -- ---------------------------------------------------------------- 2. connected assistants
@@ -649,6 +650,14 @@ begin
   return new;
 end $$;
 create or replace trigger limit_source before insert on public.messages for each row execute function private.limit_source();
+-- 6-alerts.sql named the production address. Each environment now wakes only its own email function.
+create or replace function private.alerts_kick() returns void language plpgsql security definer set search_path = '' as $$
+begin
+  if exists (select 1 from private.lead_alerts where state = 'pending' and next_at <= now()) then
+    perform net.http_post(url := private.config('project_url') || '/functions/v1/lead-alert', body := '{}'::jsonb,
+      headers := jsonb_build_object('Content-Type', 'application/json', 'x-alert-token', private.alert_token()), timeout_milliseconds := 30000);
+  end if;
+end $$;
 -- Alerts that were never set up start in the private form: the email says that a request arrived, not who sent it.
 update private.alert_settings set details = false where not enabled and recipients = '{}' and version = 1;
 
