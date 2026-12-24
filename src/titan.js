@@ -38,7 +38,7 @@ async function picture(url, flip) {
   const texture = new Texture()
   try {
     const response = await fetch(url); if (!response.ok) throw Error('image ' + response.status)
-    texture.image = await createImageBitmap(await response.blob(), {imageOrientation: flip ? 'flipY' : 'none', premultiplyAlpha: 'none', colorSpaceConversion: 'none'}); texture.flipY = false
+    texture.image = await createImageBitmap(await response.blob(), {...(flip ? {imageOrientation: 'flipY'} : {}), premultiplyAlpha: 'none', colorSpaceConversion: 'none'}); texture.flipY = false
   } catch {
     // A detached copy: three.js sizes textures by img.width, which for an element on the page is its layout width.
     const image = new Image(); image.src = url; await image.decode(); texture.image = image; texture.flipY = flip

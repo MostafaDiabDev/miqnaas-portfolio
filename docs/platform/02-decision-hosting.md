@@ -9,7 +9,6 @@
 | Existing code | Runs as it is: plain `fetch`, standard web APIs | Runs, through its own function format |
 | MCP | The official SDK has a build for this runtime. Tested here | The official SDK works on Node |
 | Static files | Served before the code runs, not counted as requests | Included |
-| Durable fallback copy | KV, built in | A separate store |
 | Testing here | The real runtime runs on a laptop and in CI, and did | Needs an account to try the real edge |
 | Cost for this site | The free plan should be enough. Paid starts low | The free plan is for non-commercial use, so a paid seat is needed |
 | Leaving | One folder (`worker/`) knows about Cloudflare | Similar |

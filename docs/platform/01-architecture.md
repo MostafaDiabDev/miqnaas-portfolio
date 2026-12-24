@@ -7,7 +7,6 @@ flowchart LR
   A[ChatGPT or Claude] -->|/mcp, the person's own token| W
   W -->|public key| D[(Supabase database)]
   W -->|public key| F[(Private files)]
-  W <--> K[(Last confirmed copy)]
   P -->|their own token| D
   P -->|their own token| E[studio-api function]
   E -->|privileged key, never leaves Supabase| D
@@ -33,7 +32,11 @@ Every public change adds one to `site_state.version`. For each visit the server 
 
 ## When the database is away
 
-The server keeps the last snapshot it confirmed, in memory and in Cloudflare KV, and confirms it at least hourly. During an outage it serves that copy with `x-content-state: last-confirmed`, for at most 24 hours, then answers 503. It never uses the bundled seed content.
+The server shows nothing from the CMS that the database has not confirmed within the last second: no page, list, file, redirect or sitemap. Visitors get a short bilingual notice with status 503, and the site returns by itself. The studio's own files and `/healthz` still answer.
+
+This is a choice for safety over uptime. An earlier version kept a copy for 24 hours. Something could have been withdrawn meanwhile, and only the database knows, so that copy could have shown it again. A question is asked twice, for at most 2.5 seconds each, before giving up, so a short hiccup is not an outage.
+
+A site restored from a backup is recognised too: the version is compared together with its time.
 
 The static build (`tools/build.mjs`) stops when it cannot read complete content. Seed content is used only with `CMS=off`.
 

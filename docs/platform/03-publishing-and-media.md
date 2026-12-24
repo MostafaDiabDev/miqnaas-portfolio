@@ -25,7 +25,7 @@ An approval names one item, one version and its exact content. It lasts 15 minut
 | Uploaded | private | private |
 | Checked | in the browser | in the browser, then by the server from the file's first bytes. Unchecked files cannot be published |
 | Published | copied to a public place **before** publishing succeeded | stays private; the server hands it out only while published content uses it |
-| Unpublished | public address kept working | 404 within a second |
+| Unpublished | public address kept working | 404 within a second. Browsers ask again every time |
 
 While GitHub Pages still serves the site it needs public copies (`media_delivery = copy`). Even then a copy can only be made for a publication that has just passed every check, by the person publishing, and is removed if the last step fails. Leftovers are found by `media_leftovers()` and cleaned from System health.
 

@@ -9,7 +9,7 @@ Reviewed: `04171fc` (main) and the live Supabase project on 23 December 2026, th
 | A | New pages answered 404 until the next build | 200 at once, from the server | `server.test`: "200 the moment it is published" |
 | B | Withdrawn pages stayed up as static copies | 404 within a second, also for browsers holding a copy. The static site's script hides them too | same test |
 | C | Files became public before publishing succeeded | Checked first, private by default, undone on failure | `platform.test`: "leaves nothing public" |
-| D | A build could publish seed content during an outage | It stops. The server uses the last confirmed copy for 24 hours, then 503 | `server.test`: "when the database is away" |
+| D | A build could publish seed content during an outage | It stops. The server shows nothing it cannot confirm (503) | `server.test`: "when the database cannot confirm what is published" |
 | E | No redirects, headers or server code | All present | `server.test`: addresses, security |
 | F | No MCP server | Built | `mcp.test` |
 | G | People were added in Supabase | Invited, paused and restored in the studio | `studio-api.test` |
@@ -17,7 +17,11 @@ Reviewed: `04171fc` (main) and the live Supabase project on 23 December 2026, th
 | I | One address could use up the hourly limit for all client requests | 15 an hour per address. Only a salted hash, kept a day | `platform.test` |
 | J | The alert file named the production address | Each environment has its own | `7-platform.sql` |
 
-J was found while setting up staging.
+| K | The server kept a copy for outages, which could show withdrawn content again | Removed. Content unpublished, archived or deleted during an outage stays gone, also on a new server | same tests |
+| L | A studio screen could open after signing out elsewhere | A late answer for an ended session is ignored | `access.test` |
+| M | Alert emails led to the production studio from every environment | Each function has its own address | `alerts.test` |
+
+J to M were found after the first version of this branch.
 
 ## Checked and holding
 
@@ -33,6 +37,7 @@ J was found while setting up staging.
 | Risk | Reason |
 |---|---|
 | The studio's token is in browser storage | See architecture, "Sessions and cookies". Strict script policy instead |
+| A database outage takes the site down | Chosen, so that nothing withdrawn can return |
 | Within one second a withdrawn page may still be served | One server instance reuses its answer for that long |
 | Anyone may register an application with Supabase's OAuth server | ChatGPT and Claude need it. A registration alone opens nothing |
 | `alerts_claim`, `alerts_done` and `preview_open` can be called by anyone | Each needs a 244-bit random token |

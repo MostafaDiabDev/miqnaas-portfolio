@@ -6,10 +6,12 @@ Nothing here has been done on production. Each step marked **approve** needs the
 
 1. Database: **done.** Supabase project `miqnaas-staging`, no client data. Migrations 1 to 7 as in commit `33468d1`, compared by fingerprint with the tested copy: functions, rules, columns and constraints are identical.
 2. Create the first account: Authentication, Users, Add user. Then in the SQL editor: `insert into private.user_roles (user_id, role) select id, 'owner' from auth.users where email = '…';`
-3. Deploy `studio-api` and `lead-alert` to that project, both with `--no-verify-jwt` (each checks its caller itself). Set `STUDIO_ORIGINS` to the staging address.
+3. `studio-api` and `lead-alert`: **deployed** to staging. Both check their caller themselves, so Supabase's own login check is off for them. The studio's address per project is in each `index.ts`; `STUDIO_ORIGINS` and `STUDIO_URL` override it.
 4. Cloudflare: dedicated namespace `miqnaas-staging` and Worker address `https://miqnaas-staging.mostafadiab0606.workers.dev/` configured in Wrangler. Existing production resources untouched.
 5. GitHub: `staging` environment, restricted to the staging branch, has the encrypted `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` variable. The temporary token expires December 31, 2026; renew before further deployment if needed. No production environment credentials configured here.
 6. Push the branch to `staging` to trigger the Release server workflow and smoke tests. Do not merge to main for staging.
+
+The KV store `CONTENT` is no longer used. The hourly job empties it once; the binding can then be removed.
 
 ## AI Connect (per environment)
 
