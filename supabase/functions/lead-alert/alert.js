@@ -1,11 +1,10 @@
 // Sends the email alert for new project requests. No imports, so the tests run this same file.
-const studio = 'https://mostafadiabdev.github.io/miqnaas-portfolio/admin/'
 const safe = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'})[c])
 const line = v => String(v ?? '').replace(/[\s\p{Cc}\p{Bidi_C}]+/gu, ' ').trim()
 const mailbox = /^[a-z0-9._%+-]{1,64}@[a-z0-9-]+(\.[a-z0-9-]+)+$/i
 
 /** The same alert always gives the same email, so a repeated send is recognised as one. */
-export function compose({to, from, details, lead}) {
+export function compose({to, from, details, lead}, studio) {
   const more = lead?.more || {}, english = more.language === 'en'
   const link = studio + (lead ? '#/leads/' + lead.id : '#/alerts')
   const subject = !lead ? 'مقناص: رسالة تجريبية' : details ? `طلب جديد من ${line(lead.name).slice(0, 80)}${line(lead.goal) ? ': ' + line(lead.goal).slice(0, 80) : ''}` : 'مقناص: طلب مشروع جديد'
@@ -22,8 +21,8 @@ export function compose({to, from, details, lead}) {
 const answer = (status, body) => new Response(JSON.stringify(body), {status, headers: {'content-type': 'application/json'}})
 const hash = async text => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)))].slice(0, 8).map(b => b.toString(16).padStart(2, '0')).join('')
 
-/** url, key: the project and its public key. mail: the Resend key. pause: between emails, for Resend's rate limit. */
-export const handler = ({url, key, mail, fetch = globalThis.fetch, pause = 600}) => async request => {
+/** studio: where the button in the email leads. url, key: the project and its public key. mail: the Resend key. pause: between emails, for Resend's rate limit. */
+export const handler = ({url, key, mail, studio, fetch = globalThis.fetch, pause = 600}) => async request => {
   if (request.method !== 'POST') return answer(405, {error: 'method'})
   const token = request.headers.get('x-alert-token') || ''
   if (!/^[0-9a-f]{64}$/.test(token)) return answer(401, {error: 'not_allowed'})
@@ -34,7 +33,7 @@ export const handler = ({url, key, mail, fetch = globalThis.fetch, pause = 600})
   }
   const send = async alert => {
     if (!mail) return 'no_key'
-    const body = JSON.stringify(compose(alert))
+    const body = JSON.stringify(compose(alert, studio))
     try {
       const r = await fetch('https://api.resend.com/emails', {method: 'POST', headers: {authorization: 'Bearer ' + mail, 'content-type': 'application/json', 'idempotency-key': `lead-alert/${alert.id}/${await hash(body)}`}, body, signal: AbortSignal.timeout(10000)})
       if (r.ok) return null
