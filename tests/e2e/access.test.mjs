@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import {after, before, test} from 'node:test'
 import {people} from '../helpers/database.mjs'
+import {PASSWORD, URL_, signed} from '../helpers/supabase.mjs'
 import {until, world} from '../helpers/browser.mjs'
 let w
 before(async () => { w = await world() }); after(() => w.close())
@@ -76,5 +77,49 @@ test('two-step login and password recovery', async () => {
   const lost = await w.open('admin/', {lang: 'en'})
   await lost.getByRole('button', {name: 'Forgot'}).click(); await lost.locator('[name=email]').fill('owner@miqnaas.test'); await lost.getByRole('button', {name: 'Send link'}).click(); await lost.getByText('on its way').waitFor()
   assert.deepEqual(w.api.log.find(x => x[0] === 'recover').slice(1), ['owner@miqnaas.test', w.site.url + 'admin/'])
+})
+// Simulate the callback from a valid link using the test service's signed token.
+const authLink = (role, type) => {
+  const id = people[role], params = new URLSearchParams({access_token: signed({iss: URL_ + '/auth/v1', sub: id}), refresh_token: id + '|aal1', expires_in: '3600', expires_at: String(Math.floor(Date.now() / 1000) + 3600), token_type: 'bearer', type})
+  return 'admin/#' + params
+}
+test('recovery confirms password, saves it and accepts the new password at login', async () => {
+  const page = await w.open(authLink('viewer', 'recovery'), {lang: 'en'}), changed = 'new-test-password-42'
+  await page.getByRole('heading', {name: 'New password'}).waitFor()
+  assert.equal(await page.locator('.sidebar').count(), 0)
+  await page.locator('[name=password]').fill(changed)
+  await page.locator('[name=confirmation]').fill('not-the-same-password')
+  await page.getByRole('button', {name: 'Save'}).click()
+  await page.getByText('Passwords do not match.').waitFor()
+  assert.equal(w.api.log.filter(x => x[0] === 'password_updated' && x[1] === 'viewer').length, 0)
+  await page.locator('[name=confirmation]').fill(changed)
+  await page.getByRole('button', {name: 'Save'}).click()
+  await page.locator('.sidebar').waitFor()
+  assert.equal(w.api.log.filter(x => x[0] === 'password_updated' && x[1] === 'viewer').length, 1)
+  await page.getByRole('button', {name: 'Log out'}).click()
+  await page.locator('[name=email]').fill('viewer@miqnaas.test')
+  await page.locator('[name=password]').fill(PASSWORD)
+  await page.getByRole('button', {name: 'Log in'}).click()
+  await page.getByText('not correct').waitFor()
+  await page.locator('[name=password]').fill(changed)
+  await page.getByRole('button', {name: 'Log in'}).click()
+  await page.locator('.sidebar').waitFor()
+  await page.context().close()
+})
+test('invite callback lets a user choose a password and sign out before saving', async () => {
+  const page = await w.open(authLink('editor', 'invite'), {lang: 'en'})
+  await page.getByRole('heading', {name: 'Welcome, choose your password'}).waitFor()
+  assert.equal(await page.locator('.sidebar').count(), 0)
+  await page.getByRole('button', {name: 'Log out'}).click()
+  await page.getByRole('heading', {name: 'Log in'}).waitFor()
+  assert.equal(await page.locator('.sidebar').count(), 0)
+  await page.context().close()
+  const invited = await w.open(authLink('editor', 'invite'), {lang: 'en'}), chosen = 'invited-test-password'
+  await invited.getByRole('heading', {name: 'Welcome, choose your password'}).waitFor()
+  await invited.locator('[name=password]').fill(chosen)
+  await invited.locator('[name=confirmation]').fill(chosen)
+  await invited.getByRole('button', {name: 'Save'}).click()
+  await invited.locator('.sidebar').waitFor()
+  await invited.context().close()
 })
 test('no script errors', () => assert.deepEqual(w.errors, []))
