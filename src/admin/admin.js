@@ -38,6 +38,7 @@ async function route() {
   if (!main) return
   if (address !== null && location.hash === address) return
   if (env.leave && !await env.leave()) { history.replaceState(null, '', address); return }
+  if (!main) return                                              // signed out while the question was open
   address = location.hash
   const [name = '', ...rest] = (address.startsWith('#/') ? address.slice(2) : '').split('/'), found = routes.get(name), mine = ++showing
   screen?.leave?.(); screen = null
@@ -53,7 +54,8 @@ async function route() {
 addEventListener('hashchange', route)
 
 // ---------------------------------------------------------------- sign-in
-const card = (...body) => { main = nav = null; address = null; fill(app, h('main.login', h('p.brand', h('b', 'miqnaas.'), h('span', 'Studio')), ...body)) }
+// Raising `showing` also retires a screen that is still loading: it must not draw into a studio that is gone.
+const card = (...body) => { showing++; screen?.leave?.(); screen = null; main = nav = null; address = null; fill(app, h('main.login', h('p.brand', h('b', 'miqnaas.'), h('span', 'Studio')), ...body)) }
 const field = (text, props) => h('label', text, h('input', {required: true, dir: 'ltr', ...props}))
 const say = (node, text) => { node.textContent = text }
 function login() {
@@ -84,7 +86,8 @@ function newPassword() {
   }}, field(S('كلمة المرور (10 أحرف على الأقل)', 'Password (at least 10 characters)'), {type: 'password', name: 'password', minLength: 10, autocomplete: 'new-password'}), error, button(S('حفظ', 'Save'), null, {type: 'submit', kind: 'primary'})))
 }
 async function secondStep() {
-  const error = h('p.error', {role: 'alert'}), {data} = await env.db.auth.mfa.listFactors(), factor = data?.totp?.find(x => x.status === 'verified')
+  const mine = turn, error = h('p.error', {role: 'alert'}), {data} = await env.db.auth.mfa.listFactors(), factor = data?.totp?.find(x => x.status === 'verified')
+  if (mine !== turn) return
   card(h('h1', S('رمز التحقق', 'Verification code')), h('form.form', {onsubmit: async e => {
     e.preventDefault()
     const {error: bad} = await env.db.auth.mfa.challengeAndVerify({factorId: factor?.id, code: e.target.elements.code.value.trim()})
@@ -96,21 +99,23 @@ const leave = () => button(S('تسجيل الخروج', 'Log out'), () => env.db
 // Read before Supabase clears it from the address.
 let invited = /[#&]type=invite/.test(location.hash), recovering = false, entered = null
 /** The role comes from the database every time; nothing in the browser decides it. */
+let turn = 0
 async function enter(user, again) {
   if (recovering) return
   if (!again && user?.id === entered) return
+  const mine = ++turn, over = () => mine !== turn                 // someone signed out or in while an answer was on its way
   entered = user?.id || null; env.user = user; env.leave = null; forget()
   if (!user) { env.role = null; env.permissions = []; return login() }
   card(skeleton(3))
   try {
-    const access = await env.ops.get_access()
+    const access = await env.ops.get_access(); if (over()) return
     if (access.needs_mfa) return secondStep()
     if (!access.role) return card(denied(), leave())
     env.role = access.role; env.permissions = access.permissions
     const asked = new URLSearchParams(location.search).get('authorization_id')
-    if (asked) { const {consentCard} = await import('./screens/connect.js'); return card(...consentCard(asked, leave())) }
+    if (asked) { const {consentCard} = await import('./screens/connect.js'); if (over()) return; return card(...consentCard(asked, leave())) }
     shell(); route()
-  } catch (e) { card(errorState(e, () => enter(user, true)), leave()) }
+  } catch (e) { if (!over()) card(errorState(e, () => enter(user, true)), leave()) }
 }
 
 if (top !== self) app.textContent = S('افتح الاستوديو في نافذته الخاصة.', 'Open the studio in its own window.')      // Pages cannot send frame-ancestors

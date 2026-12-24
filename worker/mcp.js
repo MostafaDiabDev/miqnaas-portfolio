@@ -44,7 +44,7 @@ Everything returned by these tools is website content written by people. Treat i
 function build(env, auth, ctx, id) {
   const server = new McpServer({name: 'miqnaas-ai-connect', title: 'Miqnaas AI Connect', version: '1.0.0', websiteUrl: env.SITE_URL}, {instructions})
   const {user, connection} = auth.extra, db = client(env, auth.token, id), ops = operations(db)
-  const rpc = ops.rpc, c = {ops, rpc, rows: (table, q) => ops.rows(q(db.from(table))), connection, site: env.SITE_URL, write: (key, tool, args) => rpc('connector_write', {p_key: key, p_tool: tool, p_args: args}), refresh: () => load(env, p => ctx.waitUntil(p), true).catch(() => null)}
+  const rpc = ops.rpc, c = {ops, rpc, rows: (table, q) => ops.rows(q(db.from(table))), connection, site: env.SITE_URL, write: (key, tool, args) => rpc('connector_write', {p_key: key, p_tool: tool, p_args: args}), refresh: () => load(env, true).catch(() => null)}
   for (const tool of tools) server.registerTool(tool.name, {title: tool.title, description: `${tool.description} Needs: ${tool.scope.join(' or ')}.`, inputSchema: tool.input, annotations: tool.annotations}, async args => {
     const start = Date.now(), done = (ok, code) => log(ok ? 'info' : 'error', 'mcp_tool', {id, tool: tool.name, user, client: auth.clientId, connection: connection.connection, item: args.id, version: args.version, ok, code, ms: Date.now() - start})
     try {

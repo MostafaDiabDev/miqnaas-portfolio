@@ -66,14 +66,28 @@ describe('security', () => {
     assert.equal((await w.get('api/refresh', {method: 'OPTIONS', headers: {origin: 'https://evil.test'}})).headers.get('access-control-allow-origin'), null)
   })
 })
-describe('when the database is away', () => {
-  test('the last confirmed content stays, says so, and never brings back what was withdrawn', async () => {
-    const gone = await make('page', 'withdrawn'); await publish(gone); assert.equal(await status('withdrawn/'), 200); await s.call('publisher', 'content_unpublish', {p_item: gone}); await settle(); assert.equal(await status('withdrawn/'), 404); await pause(300); s.down = true
-    try {
-      await settle(); const r = await w.get(''); assert.equal(r.status, 200); assert.equal(r.headers.get('x-content-state'), 'last-confirmed'); assert.equal((await w.get('readyz')).status, 503); assert.equal((await w.get('healthz')).status, 200)
-      await w.restart(); const again = await w.get('en/'); assert.equal(again.status, 200, 'a new server instance uses the stored copy'); assert.ok((await again.text()).includes('made visible.')); assert.equal(await status('withdrawn/'), 404); assert.equal(await status('api/refresh', {method: 'POST', headers: {authorization: 'Bearer ' + signed({iss: w.base + '/auth/v1', sub: people.owner})}}), 401, 'keys cannot be read, so nobody is let in')
-    } finally { s.down = false }
-    await settle(); assert.equal((await w.get('readyz')).status, 200); assert.equal((await w.get('')).headers.get('x-content-state'), null)
+describe('when the database cannot confirm what is published', () => {
+  const away = async f => { s.down = true; try { await settle(); await f() } finally { s.down = false; await settle() } }
+  const stays = async (path, text) => { const r = await w.get(path), body = await r.text(); assert.equal(r.status, 503, path); assert.equal(r.headers.get('retry-after'), '30'); assert.match(r.headers.get('cache-control'), /no-store|no-cache/); if (text) assert.ok(!body.includes(text), path + ' shows withdrawn text'); return r }
+  test('nothing from the CMS is shown, and the site returns by itself', async () => {
+    assert.equal(await status(''), 200); const etag = (await w.get('')).headers.get('etag')
+    await away(async () => { for (const path of ['', 'en/', 'projects/', 'sitemap.xml', 'nope/']) await stays(path, 'نحوّل طموحك'); assert.equal(await status('', {headers: {'if-none-match': etag}}), 503, 'a browser’s copy is not confirmed either'); assert.equal((await w.get('readyz')).status, 503); assert.equal(await status('healthz'), 200); assert.equal(await status('admin/'), 200); assert.equal(await status('app.js'), 200) })
+    assert.equal(await status(''), 200); assert.equal((await w.get('readyz')).status, 200)
   })
-  test('with no confirmed copy at all it answers 503, never bundled content', async () => { const x = await platform({db: {seed: false}}); try { const r = await x.get(''); assert.equal(r.status, 503); assert.equal(r.headers.get('retry-after'), '30'); assert.ok(!(await r.text()).includes('نحوّل')); assert.equal((await x.get('readyz')).status, 503) } finally { await x.close() } })
+  for (const [how, withdraw] of [['unpublished', id => s.call('publisher', 'content_unpublish', {p_item: id})], ['archived', id => s.call('publisher', 'content_archive', {p_item: id, p_archived: true})], ['deleted', async id => { await q('delete from public.published_content where item_id = $1', [id]); await q('delete from public.media_references where item_id = $1', [id]) }]])
+    test(`content ${how} during an outage never comes back: page, list, file, redirect, new instance`, async () => {
+      const n2 = String(++n).padStart(4, '0'), name = `44444444-${n2}-4000-9000-000000000001.webp`, slug = 'gone-' + n2; s.files.set('media-private/' + name, {data: Buffer.from('secret-bytes-' + n2), type: 'image/webp'}); await q(`insert into storage.objects (bucket_id, name, metadata) values ('media-private', $1, '{"mimetype":"image/webp","size":16}')`, [name])
+      const media = await s.call('editor', 'media_add', {p_path: name, p_title: 'x'}); await q('select public.media_verified($1, true)', [media]); const id = await make('project', slug, {cover: media}); await publish(id); const file = `media/${media}.webp`
+      assert.equal(await status(`projects/${slug}/`), 200); assert.equal(await status(file), 200); assert.match((await w.get(file)).headers.get('cache-control'), /no-cache/)
+      // The server cannot reach the database, but the person withdrawing it can.
+      await away(async () => { await withdraw(id); await stays(`projects/${slug}/`, 'عنوان ' + slug); await stays('projects/', 'عنوان ' + slug); assert.ok(!(await (await stays(file)).text().catch(() => '')).includes('secret-bytes')); await w.restart(); await stays(`en/projects/${slug}/`, slug); await stays(file) })
+      assert.equal(await status(`projects/${slug}/`), 404); assert.equal(await status(file), 404); assert.ok(!(await (await w.get('projects/')).text()).includes('عنوان ' + slug))
+    })
+  test('a slow or broken answer counts as no answer', async () => {
+    s.slow = 6000; try { await settle(); assert.equal(await status(''), 503) } finally { s.slow = 0 }; await settle(); assert.equal(await status(''), 200)
+    const [h] = await q(`select * from published_content where kind = 'global' and key = 'header'`); await q('delete from published_content where item_id = $1', [h.item_id]); await settle(); assert.equal(await status(''), 503, 'an incomplete site is not shown'); await q('insert into published_content select * from jsonb_populate_record(null::published_content, $1)', [JSON.stringify(h)]); await settle(); assert.equal(await status(''), 200)
+  })
+  test('after a restored backup the same version number is not mistaken for the same content', async () => {
+    const id = await make('page', 'rewound'); await publish(id); assert.equal(await status('rewound/'), 200); const [now] = await q('select version from site_state'); await q('delete from published_content where item_id = $1', [id]); await q(`update site_state set version = $1, changed_at = now() + interval '1 second'`, [now.version]); await settle(); assert.equal(await status('rewound/'), 404)
+  })
 })

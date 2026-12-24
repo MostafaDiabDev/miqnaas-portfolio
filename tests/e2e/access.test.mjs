@@ -20,6 +20,17 @@ test('wrong password, login, reload, logout', async () => {
   await owner.locator('[name=password]').waitFor()
   assert.equal(await owner.locator('.sidebar').count(), 0)
 })
+test('logging out while a screen is still loading leaves nothing behind', async () => {
+  const page = await w.login('owner'); await page.locator('.stats').waitFor(); let release; const held = new Promise(r => { release = r }), asked = new Promise(r => page.route(/admin\/studio-[^/]+\.js/, async route => { r(); await held; await route.fallback() }))
+  await page.evaluate(() => { location.hash = '#/redirects' }); await asked; await page.getByRole('button', {name: 'Log out'}).click(); await page.locator('[name=password]').waitFor(); release(); await page.waitForTimeout(400)
+  assert.ok(await page.locator('[name=password]').isVisible()); assert.equal(await page.locator('.sidebar').count(), 0); assert.deepEqual(w.errors, []); await page.context().close()
+})
+test('signing out elsewhere while the role is being checked never opens the studio', async () => {
+  const page = await w.login('owner'), other = await page.context().newPage(); await page.locator('.stats').waitFor(); await other.goto(page.url()); await other.locator('.stats').waitFor()
+  let release; const held = new Promise(r => { release = r }), asked = new Promise(r => page.route(/rpc\/my_access/, async route => { r(); await held; await route.fallback() }))
+  await page.reload(); await asked; await other.getByRole('button', {name: 'Log out'}).click(); await other.locator('[name=password]').waitFor(); await page.locator('[name=password]').waitFor(); release(); await page.waitForTimeout(500)
+  assert.equal(await page.locator('.sidebar').count(), 0); assert.ok(await page.locator('[name=password]').isVisible()); assert.deepEqual(w.errors, []); await page.context().close()
+})
 test('an account without a role is refused', async () => {
   const page = await w.open('admin/', {lang: 'en'})
   await page.locator('[name=email]').fill('stranger@miqnaas.test'); await page.locator('[name=password]').fill('correct-horse-battery'); await page.getByRole('button', {name: 'Log in'}).click()
