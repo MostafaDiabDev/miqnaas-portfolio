@@ -32,7 +32,7 @@ export function rich(text, c) {
  * site: {items: {project: [...], ...}, media: {id: file}, theme, header, footer}; every item is {id, key, slug, rank, ...document}
  * root: path from the page to the site root ("", "../", "../../")
  */
-export function context(site, {locale = 'ar', root = '', home = false, edit = false, storage = '', blobs = {}} = {}) {
+export function context(site, {locale = 'ar', root = '', home = false, edit = false, storage = '', delivery = '', blobs = {}} = {}) {
   const c = {site, locale, root, home, edit, rtl: locale === 'ar', base: root + (locale === 'en' ? 'en/' : '')}
   c.t = v => typeof v === 'string' ? v : v?.[locale]?.trim?.() ? v[locale] : v?.ar || v?.en || ''
   c.ui = text => locale === 'en' ? dictionary[text] ?? text : text
@@ -51,7 +51,7 @@ export function context(site, {locale = 'ar', root = '', home = false, edit = fa
     const m = site.media?.[id]
     if (!m) return ''
     if (blobs[id]) return blobs[id]
-    return m.source === 'static' ? root + (small && m.small || m.path) : `${storage}/storage/v1/object/public/media-public/${encodeURIComponent(m.path)}`
+    return m.source === 'static' ? root + (small && m.small || m.path) : delivery ? `${delivery}${id}.${String(m.path).split('.').pop()}` : `${storage}/storage/v1/object/public/media-public/${encodeURIComponent(m.path)}`
   }
   c.media = id => site.media?.[id]
   c.img = (id, {cls = '', sizes = '100vw', style = '', eager = false} = {}) => {
@@ -239,12 +239,13 @@ export function meta(kind, item, c) {
 }
 /** Rows of published_content (or the bundled seed) as the site the renderer expects. */
 export function siteFrom(rows) {
-  const site = {items: {}, media: {}, theme: {}, header: {links: []}, footer: {links: []}, stamp: ''}
+  const site = {items: {}, media: {}, theme: {}, header: {links: []}, footer: {links: []}, times: {}, stamp: ''}
   for (const r of [...rows].sort((a, b) => a.sort - b.sort)) {
     const {media, ...doc} = r.data
     Object.assign(site.media, media)
     if (r.kind === 'global') site[r.key] = doc
     else (site.items[r.kind] ||= []).push({...doc, id: r.item_id, key: r.key, rank: r.featured_rank})
+    site.times[r.item_id] = r.published_at
     if (r.published_at > site.stamp) site.stamp = r.published_at
   }
   site.stamp += '/' + rows.length

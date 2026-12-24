@@ -8,8 +8,12 @@ import {context, featured, meta, renderCase, renderFooter, renderHeader, renderM
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)]
 const page = document.documentElement, reduced = matchMedia('(prefers-reduced-motion:reduce)').matches
 const root = page.dataset.root || '', baked = JSON.parse($('#site-data').textContent)
+// An invitation or password link from Supabase may lead to the homepage. It belongs to the studio, on this same site.
+if (/[#&]access_token=/.test(location.hash) && /[#&]type=(invite|recovery)/.test(location.hash)) location.replace((root || './') + 'admin/' + location.hash)
 let site = baked, route = page.dataset.kind ? {kind: page.dataset.kind, key: page.dataset.key} : null
-const view = () => context(site, {locale: lang, root, home: route?.key === 'home' && route.kind === 'page', storage: storageRoot, blobs: site.blobs})
+// The server has just read them; a static copy has to ask.
+const choices = () => baked.server && baked.settings ? Promise.resolve(baked.settings) : settings()
+const view = () => context(site, {locale: lang, root, home: route?.key === 'home' && route.kind === 'page', storage: storageRoot, delivery: baked.delivery, blobs: site.blobs})
 
 // ---------------------------------------------------------------- newer content
 const sections = {projects: 'project', services: 'service', insights: 'article'}
@@ -25,7 +29,7 @@ function swap(newer) {
   const before = site, was = route
   site = newer; route ||= find(newer)
   const item = route && site.items[route.kind]?.find(x => x.key === route.key)
-  if (!item) { site = before; route = was; if (!was) show404(); return }
+  if (!item) { site = before; route = was; show404(); return }                      // never published, or taken off the site since this copy was made
   const c = view(), m = meta(route.kind, item, c), css = themeCss(site.theme, site.header)
   const other = context(site, {locale: lang === 'en' ? 'ar' : 'en', root}).url(route.kind, item)
   $('header').innerHTML = renderHeader(site.header, site.theme, c, {href: other}); $('footer').innerHTML = renderFooter(site.footer, site.theme, c)
@@ -115,14 +119,14 @@ function speaker(s) {
     button.setAttribute('aria-pressed', on); button.setAttribute('aria-label', t(on ? 'إيقاف الصوت' : 'تشغيل الصوت'))
     if (!on) return sound?.stop()
     if (!sound) {
-      const [{studio}, now] = await Promise.all([import('./sound.js'), settings()])
+      const [{studio}, now] = await Promise.all([import('./sound.js'), choices()])
       if (!now.sound_enabled) return hush()
       sound ||= studio({theme: now.sound_theme, volume: now.sound_volume, track: trackUrl(now.sound_track)})
     }
     if (playing) sound.start()
   }
   if (!window.AudioContext || s && !s.sound_enabled) return hush()
-  settings().then(now => { if (!now.sound_enabled) hush() })
+  choices().then(now => { if (!now.sound_enabled) hush() })
   button.onclick = () => { const on = !playing; remember(on); set(on) }
   document.addEventListener('scene', e => cue(e.detail))
   document.addEventListener('visibilitychange', () => { if (sound && playing) document.hidden ? sound.stop() : sound.start() })
@@ -169,11 +173,12 @@ function start(s) {
     console.warn('Miqnaas: static hero', e)
   })
 }
+if (baked.server && !page.dataset.preview) import('./vitals.js').then(x => x.vitals(), () => {})
 // Give newer content a short head start before anything moves; after that the baked page stands.
 if (!reduced && $('.sequence') && baked.settings?.motion?.wing !== false) import('./cinema.js').catch(() => {})      // fetched while we ask
 const late = ms => new Promise(r => setTimeout(r, ms, null))
 // The studio's preview page brings its own content and must not be replaced by the public one.
-Promise.all([page.dataset.preview ? null : Promise.race([published({stamp: route ? baked.stamp : ''}), late(route ? 1500 : 6000)]), Promise.race([settings(), late(1500)])]).then(([newer, s]) => {
-  try { if (newer && newer.stamp !== baked.stamp) swap(newer); else if (!route) { route = find(baked); if (route) swap(baked); else show404() } } catch (e) { console.warn('Miqnaas: kept the built page', e) }
+Promise.all([page.dataset.preview || baked.server ? null : Promise.race([published({stamp: route ? baked.stamp : ''}), late(route ? 1500 : 6000)]), Promise.race([choices(), late(1500)])]).then(([newer, s]) => {
+  try { if (newer && newer.stamp !== baked.stamp) swap(newer); else if (!route && !page.dataset.missing) { route = find(baked); if (route) swap(baked); else show404() } } catch (e) { console.warn('Miqnaas: kept the built page', e) }
   start(s || baked.settings)
 })

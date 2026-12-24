@@ -1,0 +1,30 @@
+// The one place with a privileged key: who can use it, from where, and what is undone when a step fails.
+import assert from 'node:assert/strict'
+import {before, test} from 'node:test'
+import {handler} from '../supabase/functions/studio-api/api.js'
+import {matches} from '../supabase/functions/studio-api/signature.js'
+import {people} from './helpers/database.mjs'
+import {SECRET, signed, supabase} from './helpers/supabase.mjs'
+
+let s, base; const SITE = 'https://studio.test', q = async (sql, a) => (await s.db.query(sql, a)).rows
+before(async () => { s = await supabase({seed: false}); base = await s.listen(); s.origins = [SITE] })
+const run = async (who, body, {origin = SITE, method = 'POST', client, fetch: f} = {}) => { const token = who && signed({iss: base + '/auth/v1', sub: people[who], ...(client ? {client_id: client, aud: 'https://miqnaas.test/mcp'} : {})}), r = await handler({url: base, key: 'public', secret: SECRET, origins: [SITE], ...(f ? {fetch: f} : {})})(new Request('https://f', {method, headers: {...(origin ? {origin} : {}), ...(token ? {authorization: 'Bearer ' + token} : {})}, body: method === 'POST' ? JSON.stringify(body) : undefined})); return {status: r.status, cors: r.headers.get('access-control-allow-origin'), ...(r.status === 204 ? {} : await r.json())} }
+test('only an owner may invite, and the person gets that role', async () => {
+  for (const who of ['administrator', 'publisher', 'editor', 'sales', 'viewer', 'stranger']) assert.equal((await run(who, {action: 'invite', email: 'x@y.co', role: 'editor'})).status, 403, who); assert.equal((await run(null, {action: 'invite'})).status, 401)
+  const r = await run('owner', {action: 'invite', email: 'New@miqnaas.test', role: 'editor', back: SITE + '/admin/'}); assert.equal(r.status, 200); assert.equal((await q('select role from private.user_roles where user_id = $1', [r.id]))[0].role, 'editor'); assert.equal((await run('owner', {action: 'invite', email: 'new@miqnaas.test', role: 'editor'})).message, 'user_exists')
+  assert.equal(s.log.find(x => x[0] === 'invite')[2], SITE + '/admin/'); await run('owner', {action: 'invite', email: 'far@miqnaas.test', role: 'viewer', back: 'https://evil.test/'}); assert.equal(s.log.filter(x => x[0] === 'invite')[1][2], null, 'an invitation cannot lead elsewhere')
+  for (const bad of [{email: 'x', role: 'editor'}, {email: 'a@b.co', role: 'god'}, {email: 'a@b.co\nBcc: c@d.co', role: 'editor'}]) assert.equal((await run('owner', {action: 'invite', ...bad})).status, 400)
+})
+test('if the role cannot be given, the account does not stay', async () => { const fail = async (u, o) => u.includes('user_set_role') ? new Response('{"message":"not_allowed"}', {status: 403}) : fetch(u, o); assert.equal((await run('owner', {action: 'invite', email: 'half@miqnaas.test', role: 'owner'}, {fetch: fail})).status, 403); assert.equal((await q(`select * from auth.users where email = 'half@miqnaas.test'`)).length, 0) })
+test('pausing ends access at once; not yourself, not the last owner', async () => {
+  assert.equal((await run('owner', {action: 'suspend', user: people.owner})).message, 'yourself'); assert.equal((await run('owner', {action: 'suspend', user: people.publisher})).status, 200); assert.equal((await s.call('publisher', 'my_access')).role, null); assert.equal((await q('select banned_until > now() b from auth.users where id = $1', [people.publisher]))[0].b, true)
+  assert.equal((await run('owner', {action: 'restore', user: people.publisher, role: 'publisher'})).status, 200); assert.equal((await s.call('publisher', 'my_access')).role, 'publisher'); assert.equal((await run('administrator', {action: 'suspend', user: people.owner})).status, 403)
+})
+test('assistants, other websites, unknown actions and big requests are refused', async () => { await s.call('owner', 'ai_connect', {p_client_id: 'c1', p_client_name: 'x', p_client_host: 'claude.ai', p_scopes: ['content:read']}); assert.equal((await run('owner', {action: 'invite', email: 'a@b.co', role: 'owner'}, {client: 'c1'})).status, 403); const x = await run('owner', {action: 'invite'}, {origin: 'https://evil.test'}); assert.equal(x.status, 403); assert.equal(x.cors, null); assert.equal((await run('owner', {action: 'constructor'})).message, 'unknown_action'); assert.equal((await run('owner', {action: 'x', y: 'a'.repeat(5000)})).status, 413); assert.equal((await run(null, null, {method: 'OPTIONS'})).status, 204) })
+test('a file is what it says, or it is removed', async () => {
+  const put = async (name, data, mime) => { s.files.set('media-private/' + name, {data: Buffer.from(data, 'latin1'), type: mime}); await q(`insert into storage.objects (bucket_id, name, metadata) values ('media-private', $1, $2)`, [name, JSON.stringify({mimetype: mime, size: data.length})]); return s.call('editor', 'media_add', {p_path: name, p_title: 'x'}) }
+  const good = await put('33333333-0000-4000-9000-000000000001.webp', 'RIFF1234WEBPVP8 ', 'image/webp'), bad = await put('33333333-0000-4000-9000-000000000002.webp', '<html><script>x', 'image/webp'); assert.equal((await run('viewer', {action: 'check_media', id: good})).status, 403); assert.equal((await run('editor', {action: 'check_media', id: good})).ok, true); assert.ok((await q('select verified_at from media_assets where id = $1', [good]))[0].verified_at)
+  assert.equal((await run('editor', {action: 'check_media', id: bad})).message, 'file_type'); assert.ok((await q('select archived_at from media_assets where id = $1', [bad]))[0].archived_at); assert.ok(!s.files.has('media-private/33333333-0000-4000-9000-000000000002.webp'))
+})
+test('signatures', () => { const b = t => new Uint8Array(Buffer.from(t, 'latin1')); for (const [e, t] of [['png', '\x89PNG\r\n\x1a\n'], ['jpg', '\xff\xd8\xff\xe0'], ['gif', 'GIF89a'], ['glb', 'glTF\x02'], ['mp4', '\0\0\0\x18ftypisom'], ['webm', '\x1a\x45\xdf\xa3'], ['mp3', 'ID3'], ['ogg', 'OggS'], ['wav', 'RIFF1234WAVE'], ['avif', '\0\0\0\x18ftypavif']]) { assert.ok(matches(e, b(t)), e); assert.ok(!matches(e, b('<svg onload=')), e) } assert.ok(!matches('png', b('GIF89a'))); assert.ok(!matches('svg', b('<svg'))) })
+test.after?.(() => { s.stop() })
