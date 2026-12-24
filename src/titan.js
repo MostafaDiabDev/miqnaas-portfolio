@@ -1,6 +1,6 @@
 import {
   BufferAttribute, BufferGeometry, DoubleSide, DynamicDrawUsage, Euler, MathUtils, Matrix4, Mesh,
-  OrthographicCamera, Quaternion, Scene, ShaderMaterial, SRGBColorSpace, Texture, TextureLoader,
+  OrthographicCamera, Quaternion, Scene, ShaderMaterial, SRGBColorSpace, Texture,
   Vector2, Vector3, Vector4, WebGLRenderer,
 } from 'three'
 
@@ -32,6 +32,21 @@ async function readFeathers(url) {
   if (feathers.length !== FEATHERS) throw Error('Incomplete feather model')
   return feathers
 }
+
+/** A texture whose file is decoded in the background, so the page keeps answering while it loads. The same pixels either way. */
+async function picture(url, flip) {
+  const texture = new Texture()
+  try {
+    const response = await fetch(url); if (!response.ok) throw Error('image ' + response.status)
+    texture.image = await createImageBitmap(await response.blob(), {imageOrientation: flip ? 'flipY' : 'none', premultiplyAlpha: 'none', colorSpaceConversion: 'none'}); texture.flipY = false
+  } catch {
+    // A detached copy: three.js sizes textures by img.width, which for an element on the page is its layout width.
+    const image = new Image(); image.src = url; await image.decode(); texture.image = image; texture.flipY = flip
+  }
+  texture.needsUpdate = true
+  return texture
+}
+const breathe = () => new Promise(r => (window.requestIdleCallback || setTimeout)(r, {timeout: 120}))
 
 const vertexShader = `
 attribute vec2 artUV, blade, plumeUV; attribute vec3 dest, plume, plumeNormal; attribute float feather;
@@ -70,16 +85,18 @@ float studio(vec3 n) {
 void main() {
   vec3 col = vec3(0.);
   if (vFade < .999) {
-    vec3 metal = texture2D(source, vMetal).rgb;
+    // Entirely free of the wing, only the clean outer blade is seen: the resting picture and its light are not needed.
+    bool away = vFree > .999;
+    vec3 metal = away ? vec3(0.) : texture2D(source, vMetal).rgb;
     vec3 rest = normalize(vRest), n = normalize(vNormal);
     if (rest.z < 0.) rest = -rest;
     if (n.z < 0.) n = -n;
     n = normalize(n + vec3(light, 0.));
-    float gain = clamp(studio(n) / studio(rest), .45, 1.75);
+    float key = studio(n), gain = away ? 0. : clamp(key / studio(rest), .45, 1.75);
     // The ember is an edge light: it answers to the turn of the edge, not to the key.
     if (vFree > .001) {
-      metal = mix(metal, texture2D(source, vPlume).rgb, vFree);
-      gain = mix(gain, clamp(studio(n) / studio(normalize(vPlumeRest)), .4, 1.9), vFree);
+      metal = mix(metal, texture2D(source, vPlume).rgb, away ? 1. : vFree);
+      gain = mix(gain, clamp(key / studio(normalize(vPlumeRest)), .4, 1.9), vFree);
     }
     float ember = clamp((metal.r - metal.b) * 2.2, 0., 1.);
     float edge = clamp(1. + 1.2 * dot(n.xy - rest.xy, vec2(.6, -.8)), .7, 1.5);
@@ -139,17 +156,7 @@ export async function start({screen, metal, art, small, refresh}) {
   const scene = new Scene(), camera = new OrthographicCamera(0, 1, 1, 0, .1, 10000)
   camera.position.z = 3000
 
-  // A detached copy: three.js sizes textures by img.width, which for an element
-  // on the page is its layout width. The file itself comes from the cache.
-  const plate = new Image()
-  plate.src = metal.currentSrc || metal.src
-  const loader = new TextureLoader()
-  const [feathers, , ...maps] = await Promise.all([
-    readFeathers(new URL('wing.glb', import.meta.url)), plate.decode(), ...art.map(url => loader.loadAsync(url)),
-  ])
-  const source = new Texture(plate)
-  source.flipY = false
-  source.needsUpdate = true
+  const [feathers, source, ...maps] = await Promise.all([readFeathers(new URL('wing.glb', import.meta.url)), picture(metal.currentSrc || metal.src, false), ...art.map(url => picture(url, true))])
   for (const map of [source, ...maps]) map.colorSpace = SRGBColorSpace
   source.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy())
 
@@ -189,6 +196,8 @@ export async function start({screen, metal, art, small, refresh}) {
   const allIndices = vertices < 65536 ? new Uint16Array(indices) : new Uint32Array(indices)
   geometry.setIndex(new BufferAttribute(allIndices.slice(), 1).setUsage(DynamicDrawUsage))
 
+  // Nearest feather first (see `rank` above): the card then skips the hidden parts of those behind it.
+  const nearest = Array.from({length: FEATHERS}, (_, k) => k < 12 ? k : 35 - k)
   // A feather that has finished unfolding is a flat rectangle: two triangles.
   let settled = -1
   function updateIndices(mask) {
@@ -196,10 +205,10 @@ export async function start({screen, metal, art, small, refresh}) {
     settled = mask
     const index = geometry.index
     let next = 0
-    ranges.forEach((r, i) => {
-      const part = (mask & (1 << i)) && r.quad ? r.quad : allIndices.subarray(r.offset, r.offset + r.length)
+    for (const i of nearest) {
+      const r = ranges[i], part = (mask & (1 << i)) && r.quad ? r.quad : allIndices.subarray(r.offset, r.offset + r.length)
       index.array.set(part, next); next += part.length
-    })
+    }
     index.needsUpdate = true
     geometry.setDrawRange(0, next)
   }
@@ -281,7 +290,8 @@ export async function start({screen, metal, art, small, refresh}) {
   }
 
   // Upload and compile before the poster is replaced, so nothing stalls mid-scroll.
-  for (const texture of [source, ...maps]) renderer.initTexture(texture)
+  for (const texture of [source, ...maps]) { await breathe(); if (!healthy) break; renderer.initTexture(texture) }
+  await breathe()
   if (context.getExtension('KHR_parallel_shader_compile')) await renderer.compileAsync(scene, camera)
   else renderer.compile(scene, camera)
   if (!healthy) throw Error('Shader failed')
