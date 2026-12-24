@@ -8,6 +8,8 @@ import {context, featured, meta, renderCase, renderFooter, renderHeader, renderM
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)]
 const page = document.documentElement, reduced = matchMedia('(prefers-reduced-motion:reduce)').matches
 const root = page.dataset.root || '', baked = JSON.parse($('#site-data').textContent)
+// An invitation or password link from Supabase may lead to the homepage. It belongs to the studio, on this same site.
+if (/[#&]access_token=/.test(location.hash) && /[#&]type=(invite|recovery)/.test(location.hash)) location.replace((root || './') + 'admin/' + location.hash)
 let site = baked, route = page.dataset.kind ? {kind: page.dataset.kind, key: page.dataset.key} : null
 // The server has just read them; a static copy has to ask.
 const choices = () => baked.server && baked.settings ? Promise.resolve(baked.settings) : settings()
