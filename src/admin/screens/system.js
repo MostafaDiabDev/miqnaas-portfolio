@@ -18,22 +18,29 @@ export async function settingsForm(title, text, fields, {read, write, extra, lea
   let row = await load(), doc = read(row), clean = JSON.stringify(doc)
   const writes = env.can('settings.write'), body = h('div.panel'), note = h('span.save-state', {role: 'status'}), dirty = () => JSON.stringify(doc) !== clean
   const save = button(S('حفظ', 'Save'), () => act(save, async () => {
-    try { row.version = await store(write(doc), row.version) } catch (e) {
-      if (e.code !== 'conflict') throw e
-      if (!await confirmBox(S('غيّر شخص آخر الإعدادات', 'Someone else changed the settings'), S('هل تريد تحميل أحدث الإعدادات؟ ستفقد تعديلاتك في هذه الصفحة.', 'Load the latest settings? Your changes on this page will be lost.'), {yes: S('تحميل الأحدث', 'Load latest'), no: S('إبقاء تعديلاتي هنا', 'Keep my changes here')})) return
-      body.inert = true      // an edit made while loading would be lost
-      try { row = await load(); doc = read(row); clean = JSON.stringify(doc); paint() } finally { body.inert = false }
-      return
-    }
-    clean = JSON.stringify(doc); state(); toast(done, 'good'); extra?.saved?.()
+    try { row.version = await store(write(doc), row.version) } catch (e) { return outdated(e) }
+    clean = JSON.stringify(doc); state(); top?.show(doc); toast(done, 'good'); extra?.saved?.()
   }), {kind: 'primary', disabled: !writes})
+  const outdated = async e => {
+    if (e.code !== 'conflict') throw e
+    if (!await confirmBox(S('غيّر شخص آخر الإعدادات', 'Someone else changed the settings'), S('هل تريد تحميل أحدث الإعدادات؟ ستفقد تعديلاتك في هذه الصفحة.', 'Load the latest settings? Your changes on this page will be lost.'), {yes: S('تحميل الأحدث', 'Load latest'), no: S('إبقاء تعديلاتي هنا', 'Keep my changes here')})) return
+    body.inert = true      // an edit made while loading would be lost
+    try { row = await load(); doc = read(row); clean = JSON.stringify(doc); paint() } finally { body.inert = false }
+  }
+  /** Saves one change at once. Other edits on the screen stay as they are, unsaved. */
+  const apply = async change => {
+    const next = change(JSON.parse(clean))
+    try { row.version = await store(write(next), row.version) } catch (e) { return outdated(e) }
+    clean = JSON.stringify(next); doc = change(structuredClone(doc)); paint(); toast(done, 'good')
+  }
   const state = () => { note.textContent = dirty() ? S('تعديلات غير محفوظة', 'Unsaved changes') : S('محفوظ', 'Saved'); note.dataset.state = dirty() ? 'waiting' : 'saved' }
-  const paint = () => { fill(body, form(fields, {read: p => p.reduce((v, k) => v?.[k], doc), write: (p, v, name) => { doc = structuredClone(doc); put(doc, p, v); state(); extra?.change?.(doc); if (!name) paint() }, disabled: !writes})); state() }
+  const paint = () => { fill(body, form(fields, {read: p => p.reduce((v, k) => v?.[k], doc), write: (p, v, name) => { doc = structuredClone(doc); put(doc, p, v); state(); extra?.change?.(doc); if (!name) paint() }, disabled: !writes})); state(); top?.show(JSON.parse(clean)) }
+  const top = extra?.top?.({apply, writes})
   paint()
   const warn = e => { if (dirty()) e.preventDefault() }
   addEventListener('beforeunload', warn)
   env.leave = async () => { const ok = !dirty() || await confirmBox(S('لم تُحفظ التعديلات', 'Changes are not saved'), '', {yes: S('المغادرة دون حفظ', 'Leave without saving'), no: S('البقاء', 'Stay'), danger: true}); if (ok) { removeEventListener('beforeunload', warn); env.leave = null; leave?.() } return ok }
-  return h('div', heading(title, {text, actions: [note, save]}), body, extra?.node?.({get doc() { return doc }, set: (k, v) => { doc = {...doc, [k]: v}; state(); extra.change?.(doc) }, writes}))
+  return h('div', heading(title, {text, actions: [note, save]}), top?.node, body, extra?.node?.({get doc() { return doc }, set: (k, v) => { doc = {...doc, [k]: v}; state(); extra.change?.(doc) }, writes}))
 }
 const pair = (k, ar, en) => f(k, 'list', ar, en, {min: 1, max: 12, of: [f('text', 'text', 'النص', 'Text', {l: true, max: 100})]})
 export const formScreen = () => settingsForm(S('نموذج المشروع', 'Project brief form'), S('الاسم والبريد مطلوبان دائمًا. تُحفظ الطلبات في قاعدة بيانات مقناص مباشرة.', 'Name and email are always required. Briefs are saved straight to the Miqnaas database.'), [
@@ -47,14 +54,24 @@ export function motionScreen() {
   const chosen = d => ({theme: d.sound_theme, volume: d.sound_volume, track: trackUrl(d.sound_track)})
   const quiet = () => { clearInterval(timer); player?.stop() }
   return settingsForm(S('الحركة والصوت', 'Motion and sound'), S('إعداد تقليل الحركة على جهاز الزائر له الأولوية دائمًا.', 'A visitor’s own reduced-motion setting always comes first.'), [
-    f('motion', 'group', 'الحركة والمشاهد', 'Motion and 3D', {of: globals.motion.fields}),
+    f('motion', 'group', 'الحركة والمشاهد', 'Motion and 3D', {of: globals.motion.fields.filter(x => x.k !== 'opening')}),
     f('sound_enabled', 'bool', 'إظهار زر الصوت (الصوت مغلق حتى يشغّله الزائر)', 'Show the sound button (sound stays off until the visitor turns it on)'),
     f('sound_theme', 'select', 'الطابع الصوتي', 'Sound style', {options: [opt('titanium', 'تيتانيوم: معدني صافٍ', 'Titanium: clear metal'), opt('ember', 'جمر: دافئ ومنخفض', 'Ember: warm and low'), opt('air', 'هواء: خفيف ومفتوح', 'Air: light and open')]}), f('sound_volume', 'number', 'مستوى الصوت (0 إلى 100)', 'Volume (0 to 100)', {min: 0, max: 100}),
   ], {
     read: r => ({motion: readMotion(r.motion), sound_enabled: r.sound_enabled, sound_theme: r.sound_theme, sound_volume: r.sound_volume, sound_track: r.sound_track}),
     write: d => ({motion: readMotion(d.motion), sound_enabled: d.sound_enabled, sound_theme: d.sound_theme, sound_volume: Math.min(100, Math.max(0, Math.round(d.sound_volume) || 0)), sound_track: d.sound_track || null}),
     leave: () => { quiet(); player?.close() },
-    extra: {change: d => player?.set(chosen(d)), node: ctx => {
+    extra: {change: d => player?.set(chosen(d)), top: ({apply, writes}) => {
+      const text = h('p.note', {role: 'status'}), word = h('span'), toggle = h('button.toggle', {type: 'button', role: 'switch', 'aria-label': S('الافتتاحية المتحركة', 'Opening animation'), disabled: !writes, onclick: () => act(toggle, () => apply(d => { d.motion.opening = !on; return d }))}, h('i'), word)
+      let on = true
+      return {
+        node: h('section.card', h('div.opening-switch', h('div', h('h2', S('الافتتاحية المتحركة', 'Opening animation')), text), h('div.row', h('a.btn.ghost', {href: '../?opening', target: '_blank', rel: 'noopener'}, S('مشاهدة الافتتاحية', 'Watch the opening')), toggle))),
+        show: d => {
+          on = d.motion.opening; toggle.setAttribute('aria-checked', String(on)); word.textContent = on ? S('مفعّلة', 'On') : S('متوقفة', 'Off')
+          text.textContent = !on ? S('متوقفة. يفتح الموقع مباشرة.', 'Off. The site opens straight away.') : d.motion.enabled ? S('تظهر للزائر مرة واحدة في كل زيارة.', 'Visitors see it once per visit.') : S('لا تظهر الآن لأن حركة التمرير متوقفة بالأسفل.', 'Not shown right now, because scroll animation is off below.')
+        },
+      }
+    }, node: ctx => {
       const name = h('p.note'), paint = () => { name.textContent = ctx.doc.sound_track ? S('الموسيقى الحالية: ', 'Current track: ') + ctx.doc.sound_track.replace(/^\d+-/, '') : S('لا توجد موسيقى خاصة، يُستخدم الطابع المختار.', 'No track of your own, so the chosen style plays.'); off.hidden = !ctx.doc.sound_track }
       const types = {mp3: 'audio/mpeg', m4a: 'audio/mp4', ogg: 'audio/ogg', wav: 'audio/wav'}
       const input = h('input', {type: 'file', hidden: true, accept: '.mp3,.m4a,.ogg,.wav', onchange: async () => {
@@ -75,8 +92,7 @@ export function motionScreen() {
         timer = setInterval(() => player.cue(tour[i++ % tour.length]), 1700)
       }, {'aria-pressed': 'false', kind: 'ghost'})
       paint()
-      const watch = h('section.card.after', h('h2', S('الافتتاحية المتحركة', 'Opening animation')), h('p.note', S('تظهر للزائر مرة واحدة في كل زيارة. احفظ التغييرات أولًا، ثم شاهدها هنا متى شئت.', 'Visitors see it once per visit. Save your changes first, then watch it here any time.')), h('a.btn.ghost', {href: '../?opening', target: '_blank', rel: 'noopener'}, S('مشاهدة الافتتاحية', 'Watch the opening')))
-      return h('div', watch, h('section.card', h('h2', S('موسيقى خاصة بك', 'Your own music')), h('p.note', S('تحل محل الخلفية الصوتية وتبقى مؤثرات المشاهد. ارفع فقط ما تملك حق استخدامه.', 'Replaces the background sound; scene effects stay. Only upload music you have the right to use.')), name, h('div.row', ctx.writes && button(S('اختيار ملف', 'Choose file'), () => input.click(), {kind: 'ghost'}), input, ctx.writes && off, play)))
+      return h('section.card.after', h('h2', S('موسيقى خاصة بك', 'Your own music')), h('p.note', S('تحل محل الخلفية الصوتية وتبقى مؤثرات المشاهد. ارفع فقط ما تملك حق استخدامه.', 'Replaces the background sound; scene effects stay. Only upload music you have the right to use.')), name, h('div.row', ctx.writes && button(S('اختيار ملف', 'Choose file'), () => input.click(), {kind: 'ghost'}), input, ctx.writes && off, play))
     }},
   })
 }

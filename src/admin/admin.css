@@ -84,3 +84,12 @@ small.block{display:block;margin-top:4px;color:var(--soft)}
 .requests{list-style:none;margin:0;padding:0}.requests .row{flex-wrap:wrap}.requests li:not([data-state=pending]):not([data-state=approved]){opacity:.75}
 ol.steps{padding-inline-start:22px}ol.steps li{margin:6px 0}.card code{overflow-wrap:anywhere}.card h3{margin-top:22px}.health .badge{min-width:58px;text-align:center}
 main.login fieldset{margin:14px 0}main.login .facts{margin:12px 0}
+/* On/off button for one setting that applies at once. */
+.opening-switch{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px}.opening-switch h2{margin-bottom:4px}.opening-switch .row{align-items:center}
+.toggle{display:inline-flex;align-items:center;gap:10px;min-height:44px;font-weight:700}.toggle span{min-width:4.2em;text-align:start}
+.toggle i{flex:none;position:relative;width:54px;height:30px;border-radius:30px;background:var(--soft);transition:background-color .2s}
+.toggle i::after{content:'';position:absolute;top:3px;inset-inline-start:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:inset-inline-start .2s}
+.toggle[aria-checked=true] i{background:var(--good)}.toggle[aria-checked=true] i::after{inset-inline-start:27px}
+[data-theme=dark] .toggle[aria-checked=true] i{background:#2f8a57}
+@media(prefers-reduced-motion:reduce){.toggle i,.toggle i::after{transition:none}}
+@media(forced-colors:active){.toggle i{border:1px solid ButtonText}.toggle i::after{background:ButtonText}}
