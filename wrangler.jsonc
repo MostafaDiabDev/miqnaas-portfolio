@@ -1,0 +1,32 @@
+{
+  // The Miqnaas server on Cloudflare Workers. Settings only: every value here is public.
+  // There are no secrets, because the server holds no privileged key (see docs/platform/01-architecture.md).
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "miqnaas-local",
+  "main": "worker/index.js",
+  "compatibility_date": "2026-12-01",
+  "assets": {"directory": "dist-server", "binding": "ASSETS", "html_handling": "none", "not_found_handling": "none"},
+  "observability": {"enabled": true},
+  "upload_source_maps": true,
+  "vars": {"ENVIRONMENT": "local", "SITE_URL": "http://localhost:8787/", "SUPABASE_URL": "http://localhost:54321", "SUPABASE_KEY": "local-public-key"},
+  "kv_namespaces": [{"binding": "CONTENT", "id": "local"}],
+  "env": {
+    // Its own Supabase project (no client data) and its own store. Dedicated staging workers.dev address and KV namespace.
+    "staging": {
+      "name": "miqnaas-staging",
+      "workers_dev": true,
+      "vars": {"ENVIRONMENT": "staging", "SITE_URL": "https://miqnaas-staging.mostafadiab0606.workers.dev/", "SUPABASE_URL": "https://odneufpnalmvaboyisrd.supabase.co", "SUPABASE_KEY": "sb_publishable_b1vTvNkvzujB8h_Wlc2Ryg_g6qdYgX9"},
+      "kv_namespaces": [{"binding": "CONTENT", "id": "845f7a8325da4fd4bf0d345a495eeb9e"}],
+      "triggers": {"crons": ["7 * * * *"]}
+    },
+    "production": {
+      "name": "miqnaas",
+      "workers_dev": false,
+      "preview_urls": false,
+      // "routes": [{"pattern": "REPLACE-domain", "custom_domain": true}],
+      "vars": {"ENVIRONMENT": "production", "SITE_URL": "https://REPLACE-domain/", "SUPABASE_URL": "https://koahkmqszjrppmledqxy.supabase.co", "SUPABASE_KEY": "sb_publishable_x6xG1f-yZ8GRlQ9uZ51tLA_HTsTPVzf"},
+      "kv_namespaces": [{"binding": "CONTENT", "id": "REPLACE-production-kv-id"}],
+      "triggers": {"crons": ["7 * * * *"]}
+    }
+  }
+}

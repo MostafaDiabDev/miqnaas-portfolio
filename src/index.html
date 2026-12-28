@@ -12,8 +12,8 @@
 <link rel="stylesheet" href="sections.css">
 <link rel="stylesheet" href="blocks.css">
 <style id="theme"><!--theme--></style>
-<script>document.documentElement.classList.add('js');if(!matchMedia('(prefers-reduced-motion:reduce)').matches)document.documentElement.classList.add('motion')</script>
-<script type="module" src="app.js" onerror="document.documentElement.classList.remove('motion','js')"></script>
+<script>document.documentElement.classList.add('js');if(!matchMedia('(prefers-reduced-motion:reduce)').matches)document.documentElement.classList.add('motion');addEventListener('error',function(e){if(e.target.tagName==='SCRIPT')document.documentElement.classList.remove('motion','js')},true)</script>
+<script type="module" src="app.js"></script>
 </head>
 <body>
 <a class="skip" href="#home">تخطَّ إلى المحتوى</a>

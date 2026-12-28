@@ -86,7 +86,7 @@ test('sound still works and can be hidden', async () => {
   const quiet = await w.open(); await until(async () => !await quiet.locator('#sound').isVisible(), 'hidden')
 })
 test('every screen opens, in both languages, light and dark, desktop and phone', async () => {
-  const all = ['', 'page', 'project', 'service', 'article', 'client', 'testimonial', 'member', 'term', 'section', 'template', 'theme', 'header', 'footer', 'motion', 'media', 'leads', 'form', 'alerts', 'seo', 'users', 'log', 'versions', 'settings', 'integrations', 'account'], phone = await w.login('owner', {width: 390, height: 844})
+  const all = ['', 'page', 'project', 'service', 'article', 'client', 'testimonial', 'member', 'term', 'section', 'template', 'theme', 'header', 'footer', 'motion', 'media', 'leads', 'form', 'alerts', 'seo', 'users', 'log', 'versions', 'settings', 'integrations', 'approvals', 'redirects', 'health', 'account'], phone = await w.login('owner', {width: 390, height: 844})
   await phone.evaluate(() => localStorage.setItem('studio-lang', 'ar')); await phone.reload(); await phone.locator('.sidebar').waitFor({state: 'attached'}); assert.equal(await phone.evaluate(() => document.documentElement.dir), 'rtl')
   for (const page of [owner, phone]) for (const [i, x] of all.entries()) {
     await w.go(page, '#/' + x); await page.locator('main h1').waitFor(); assert.equal(await page.locator('main .state.bad').count(), 0, x)

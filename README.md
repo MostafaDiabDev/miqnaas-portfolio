@@ -24,6 +24,22 @@ Decisions
 - `src/en.js`: the English for every Arabic text. `/en/` is built from the same content; the build stops if a text has no English
 - `src/brief.js`: the guided brief. `src/sound.js`: synthesised sound, off until a visitor turns it on
 
+## Production platform
+
+A server for real addresses, redirects and headers, private files, and AI Connect (MCP). Built and tested on this branch, not switched on.
+
+- [Architecture](docs/platform/01-architecture.md) · [Why Cloudflare](docs/platform/02-decision-hosting.md) · [Publishing and files](docs/platform/03-publishing-and-media.md) · [Permissions](docs/platform/04-permissions.md)
+- [Setup, launch and going back](docs/platform/05-launch.md) · [AI Connect](docs/platform/06-ai-connect.md) · [Running it](docs/platform/07-operations.md)
+- [Security audit](docs/platform/08-security-audit.md) · [Test report and status](docs/platform/09-test-report.md)
+
+```bash
+npm ci
+npm run check          # syntax and secrets
+npm test               # database, server and MCP, in Cloudflare's real runtime
+npm run test:e2e       # browser (needs Playwright)
+npm run test:visual    # compares the look with the approved design
+```
+
 ## Miqnaas Studio
 
 `/admin/` manages the whole site: pages with a visual builder, projects, services, articles, theme, media, requests, users. Read [docs/studio](docs/studio): [plan](docs/studio/01-audit-and-plan.md), [architecture](docs/studio/02-architecture.md), [setup and rollback](docs/studio/03-setup-and-deployment.md), [MCP design](docs/studio/04-mcp.md), [QA](docs/studio/05-qa-report.md).

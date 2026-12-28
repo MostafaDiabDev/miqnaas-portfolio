@@ -4,25 +4,86 @@ on:
   pull_request:
   push:
     branches: [feature/**]
+  workflow_call:          # release.yml runs exactly these gates before every deployment
 
 permissions:
   contents: read
 
+env:
+  WRANGLER_SEND_METRICS: 'false'
+
 jobs:
   unit:
+    name: Checks, database, server and MCP
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
         with:
           fetch-depth: 0          # the rendering test compares with the last hand-written homepage
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7
         with:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npm test
+      - run: npm audit --audit-level=high
       - run: npm run build
         env:
           CMS: 'off'
+      - run: npm run build:server
+      - name: Syntax, secrets, and nothing privileged in browser files
+        run: node tools/check.mjs dist dist-server
+      - name: The server bundles
+        run: npx wrangler deploy --dry-run --env="" --outdir test-output/bundle
+      - run: npm test
       - name: The content script matches the seed
         run: npm run seed && git diff --exit-code supabase/5-studio-content.sql
+
+  browser:
+    name: Browser (${{ matrix.suites }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        suites: ['access projects builder', 'studio', 'quality', 'platform']
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm install --no-save playwright@1.63.0 @axe-core/playwright@4.14.1
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/e2e/build.mjs
+      - run: for s in ${{ matrix.suites }}; do node --test --test-force-exit tests/e2e/$s.test.mjs || exit 1; done
+
+  visual:
+    name: Looks the same (${{ matrix.lang }} ${{ matrix.widths }})
+    if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        lang: [ar, en]
+        widths: ['390,768', '1440']
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci && npm install --no-save playwright@1.63.0 && npx playwright install --with-deps chromium
+      # 04171fc is the last approved design. Change it only when a change of design is approved.
+      - run: node tests/visual.mjs --from 04171fc --lang ${{ matrix.lang }} --widths ${{ matrix.widths }}
+      - if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7
+        with:
+          name: differences-${{ matrix.lang }}-${{ strategy.job-index }}
+          path: test-output/visual

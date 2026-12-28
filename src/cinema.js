@@ -28,14 +28,14 @@ export function cinema({tiles: landing, openProject, quality: wanted = 'auto'}) 
   const marks = [.06, .13, .2, .27, .34, .42, .5, .58, .66, .95]
   let rung = -1, arrived = 0, flourish = 0, sweep = 0
   let quality = wanted === 'light' ? .6 : 1, slow = 0, counted = 0, still = false
-  let lastExit = -1, lastShow = -1
+  let lastExit = -1, lastShow = -1, resting = false
 
   const schedule = () => { if (!frame && !document.hidden && visible) frame = requestAnimationFrame(render) }
   const stop = () => { cancelAnimationFrame(frame); frame = 0; previous = 0 }
   function scroll() {
     // The last tenth of the track is a rest, so the finished tiles can be read and tapped.
     const next = range > 0 ? max(0, min(1, (scrollY - topY) / (range * .9))) : 0
-    if (next !== goal) { goal = next; schedule() }
+    if (next !== goal) { goal = next; resting = false; schedule() }
   }
   function resize() {
     const header = document.querySelector('header'), bar = getComputedStyle(header).position === 'sticky' ? header.offsetHeight : 0
@@ -62,6 +62,8 @@ export function cinema({tiles: landing, openProject, quality: wanted = 'auto'}) 
   function render(now) {
     frame = 0
     const elapsed = previous ? now - previous : 16, dt = min(100, elapsed)
+    // Only breathing: 60 pictures a second are enough, also on a 120 Hz screen. Anything that answers to a hand or a scroll runs at full rate.
+    if (elapsed < 12 && resting) return schedule()
     if (previous && gpu) watch(elapsed)
     previous = now
     progress = near(progress, goal, 1 - exp(-dt / 85), .0004)
@@ -99,20 +101,22 @@ export function cinema({tiles: landing, openProject, quality: wanted = 'auto'}) 
     const closed = show < .9
     if (gallery.inert !== closed) gallery.inert = closed
 
-    if (progress !== goal || yaw !== px || pitch !== py || idle || breath > 0 || (gpu && arrived >= 0)) schedule(); else previous = 0
+    const moving = progress !== goal || yaw !== px || pitch !== py || (gpu && arrived >= 0)
+    resting = !moving && breath === 1
+    if (moving || idle || breath > 0) schedule(); else previous = 0
   }
 
   screen.addEventListener('pointermove', e => {
     if (e.pointerType === 'touch') return
     const b = stage.getBoundingClientRect()
-    px = max(-.8, min(.8, (e.clientX - b.left) / b.width - .5)); py = max(-.6, min(.6, (e.clientY - b.top) / b.height - .5)); schedule()
+    px = max(-.8, min(.8, (e.clientX - b.left) / b.width - .5)); py = max(-.6, min(.6, (e.clientY - b.top) / b.height - .5)); resting = false; schedule()
   }, {passive: true})
   stage.addEventListener('pointerdown', e => {
     if (e.pointerType !== 'touch') return
     const b = stage.getBoundingClientRect()
-    px = (e.clientX - b.left) / b.width - .5; py = (e.clientY - b.top) / b.height - .5; schedule()
+    px = (e.clientX - b.left) / b.width - .5; py = (e.clientY - b.top) / b.height - .5; resting = false; schedule()
   }, {passive: true})
-  const rest = () => { px = py = 0; schedule() }
+  const rest = () => { px = py = 0; resting = false; schedule() }
   screen.addEventListener('pointerleave', rest); stage.addEventListener('pointercancel', rest)
   stage.addEventListener('pointerup', e => { if (e.pointerType === 'touch') rest() })
 

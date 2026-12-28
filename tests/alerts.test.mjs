@@ -16,7 +16,7 @@ const run = async (resend, {mail = 're_test', header = token} = {}) => {
     if (url.startsWith('https://api.resend.com')) { sent.push({...o, body: JSON.parse(o.body)}); return resend ? resend() : Response.json({id: '1'}) }
     try { const out = await s.call('visitor', url.split('/').pop(), JSON.parse(o.body)); return out === null || out === '' ? new Response(null, {status: 204}) : Response.json(out) } catch (e) { return Response.json({}, {status: Number(e.code.slice(2)) || 500}) }
   }
-  const r = await handler({url: 'https://db', key: 'public', mail, fetch, pause: 0})(new Request('https://f', {method: 'POST', headers: {'x-alert-token': header}}))
+  const r = await handler({url: 'https://db', key: 'public', mail, studio: 'https://studio.test/admin/', fetch, pause: 0})(new Request('https://f', {method: 'POST', headers: {'x-alert-token': header}}))
   return {status: r.status, ...await r.json(), mails: sent}
 }
 before(async () => { s = await database({seed: false}); await s.db.exec(await s.sql('6-alerts.sql')); [{decrypted_secret: token}] = await q('select * from vault.decrypted_secrets') })
@@ -28,7 +28,7 @@ test('off by default; a request is stored with no alert', async () => {
 test('one email per request, with the answers and the client as the reply address', async () => {
   await settings(); await brief(); assert.equal((await q('select * from net.calls')).length, 1)
   const r = await run(), [m] = r.mails; assert.deepEqual([r.status, r.sent, r.failed], [200, 1, 0])
-  assert.deepEqual(m.body.to, ['me@x.co']); assert.equal(m.body.reply_to, 'sara@x.co'); assert.ok(m.body.html.includes('نص الطلب') && m.body.text.includes('الميزانية: 10')); assert.ok(m.headers['idempotency-key'])
+  assert.deepEqual(m.body.to, ['me@x.co']); assert.equal(m.body.reply_to, 'sara@x.co'); assert.match(m.body.html, /href="https:\/\/studio\.test\/admin\/#\/leads\/[0-9a-f-]{36}"/); assert.ok(m.body.html.includes('نص الطلب') && m.body.text.includes('الميزانية: 10')); assert.ok(m.headers['idempotency-key'])
   assert.equal((await run()).mails.length, 0, 'never twice'); assert.equal((await q('select state from private.lead_alerts'))[0].state, 'sent')
 })
 test('a broken alert system never refuses a request', async () => {

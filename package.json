@@ -4,21 +4,30 @@
   "type": "module",
   "scripts": {
     "build": "node tools/build.mjs",
+    "build:server": "TARGET=server node tools/build.mjs",
+    "dev": "ENVIRONMENT=local npm run build:server && wrangler dev",
+    "check": "node tools/check.mjs",
     "media": "node tools/build_media.mjs",
     "wing": "python3 tools/build_wing.py",
     "depth": "python3 tools/build_depth.py",
     "preview": "npm run build && npx --yes serve dist",
     "seed": "node tools/build_seed_sql.mjs",
-    "test": "node --test tests/database.test.mjs tests/render.test.mjs tests/operations.test.mjs tests/alerts.test.mjs",
-    "test:e2e": "node tests/e2e/build.mjs && node --test --test-concurrency=3 tests/e2e/"
+    "test": "node --test --test-force-exit --test-concurrency=3 tests/database.test.mjs tests/render.test.mjs tests/operations.test.mjs tests/alerts.test.mjs tests/platform.test.mjs tests/postgres.test.mjs tests/server.test.mjs tests/mcp.test.mjs tests/studio-api.test.mjs",
+    "test:e2e": "node tests/e2e/build.mjs && node --test --test-concurrency=3 tests/e2e/",
+    "test:visual": "node tests/visual.mjs"
   },
   "dependencies": {
+    "@modelcontextprotocol/server": "^2.6.0",
     "@supabase/supabase-js": "^2.121.0",
-    "three": "0.160.0"
+    "jose": "^6.3.1",
+    "three": "0.160.0",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.6.4",
+    "@modelcontextprotocol/client": "^2.6.0",
     "esbuild": "^0.25.0",
-    "sharp": "^0.35.6"
+    "sharp": "^0.35.6",
+    "wrangler": "^4.177.0"
   }
 }

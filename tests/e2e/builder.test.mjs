@@ -83,6 +83,6 @@ test('a section chosen while the canvas is still loading is shown once it is rea
 test('the wing is protected and legal pages wait for approval', async () => {
   await w.go(owner, '#/builder'); await owner.locator('.layers li').first().locator('.layer').click(); await owner.getByText('The wing engine is protected').waitFor()
   assert.equal(await blocks(owner).count(), 10)
-  await w.go(owner, '#/page'); await owner.getByRole('button', {name: 'Privacy policy'}).click(); await owner.locator('.builder').waitFor(); await owner.getByRole('button', {name: 'Publish', exact: true}).click(); await owner.locator('dialog').getByRole('button', {name: 'Publish'}).click(); await owner.getByText('legal page needs its text approved').waitFor()
+  await w.go(owner, '#/page'); await owner.getByRole('button', {name: 'Privacy policy'}).click(); await owner.locator('.builder').waitFor(); await owner.getByRole('button', {name: 'Publish', exact: true}).click(); await owner.getByText('legal page needs its text approved').waitFor()
 })
 test('no script errors', () => assert.deepEqual(w.errors, []))
