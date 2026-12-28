@@ -26,7 +26,7 @@ test('static pages under the base path', async () => {
 })
 test('reduced motion and missing WebGL show the complete still page', async () => {
   const calm = await w.open('', {reducedMotion: 'reduce'}); await calm.waitForTimeout(700); assert.equal(await calm.locator('canvas').count(), 0); assert.ok(await calm.locator('.wing-poster').isVisible()); assert.ok(!await calm.locator('html').evaluate(h => h.classList.contains('js')))
-  const context = await w.browser.newContext(); await context.route('https://test.supabase.co/**', w.api.route); await context.addInitScript(() => { const get = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (type, ...a) { return /webgl/.test(type) ? null : get.call(this, type, ...a) } })
+  const context = await w.browser.newContext(); await context.addInitScript(() => sessionStorage.setItem('opening', '1')); await context.route('https://test.supabase.co/**', w.api.route); await context.addInitScript(() => { const get = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (type, ...a) { return /webgl/.test(type) ? null : get.call(this, type, ...a) } })
   const old = await context.newPage(); await old.goto(w.site.url); await landed(old); assert.ok(await old.locator('.wing-poster').isVisible()); assert.equal(await old.locator('.montage button').count(), 3)
 })
 test('the site stands when the CMS is down', async () => {

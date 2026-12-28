@@ -75,7 +75,8 @@ export function motionScreen() {
         timer = setInterval(() => player.cue(tour[i++ % tour.length]), 1700)
       }, {'aria-pressed': 'false', kind: 'ghost'})
       paint()
-      return h('section.card', h('h2', S('موسيقى خاصة بك', 'Your own music')), h('p.note', S('تحل محل الخلفية الصوتية وتبقى مؤثرات المشاهد. ارفع فقط ما تملك حق استخدامه.', 'Replaces the background sound; scene effects stay. Only upload music you have the right to use.')), name, h('div.row', ctx.writes && button(S('اختيار ملف', 'Choose file'), () => input.click(), {kind: 'ghost'}), input, ctx.writes && off, play))
+      const watch = h('section.card.after', h('h2', S('الافتتاحية المتحركة', 'Opening animation')), h('p.note', S('تظهر للزائر مرة واحدة في كل زيارة. احفظ التغييرات أولًا، ثم شاهدها هنا متى شئت.', 'Visitors see it once per visit. Save your changes first, then watch it here any time.')), h('a.btn.ghost', {href: '../?opening', target: '_blank', rel: 'noopener'}, S('مشاهدة الافتتاحية', 'Watch the opening')))
+      return h('div', watch, h('section.card', h('h2', S('موسيقى خاصة بك', 'Your own music')), h('p.note', S('تحل محل الخلفية الصوتية وتبقى مؤثرات المشاهد. ارفع فقط ما تملك حق استخدامه.', 'Replaces the background sound; scene effects stay. Only upload music you have the right to use.')), name, h('div.row', ctx.writes && button(S('اختيار ملف', 'Choose file'), () => input.click(), {kind: 'ghost'}), input, ctx.writes && off, play)))
     }},
   })
 }

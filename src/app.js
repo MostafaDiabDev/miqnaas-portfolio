@@ -1,6 +1,7 @@
 import {published, storageRoot} from './cms.js'
 import {lang, t} from './i18n.js'
 import {motion} from './motion.js'
+import {opening} from './opening.js'
 import {settings, trackUrl} from './settings.js'
 import {readForm, readMotion} from './studio/config.js'
 import {context, featured, meta, renderCase, renderFooter, renderHeader, renderMain, themeCss} from './studio/render.js'
@@ -155,6 +156,7 @@ function start(s) {
   if (m.reveal !== 800) page.style.setProperty('--slow', m.reveal + 'ms')
   menu(); speaker(s)
   const moving = !reduced && m.enabled
+  setTimeout(() => opening(moving && m.opening))                      // after the choice of a still page just below
   if (!moving || !$('.sequence') || !m.wing) page.classList.add('static')
   if (!moving) { page.classList.remove('js'); return }
   // Reveals: one easing, one distance, a short stagger between siblings.

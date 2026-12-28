@@ -1,6 +1,7 @@
 // The only place that turns content into HTML: for the build, the live site and the builder.
 // Every value goes through html`` and is escaped; nothing from the CMS is ever used as markup.
 import {en as dictionary} from '../en.js'
+import {feathers} from './feathers.js'
 import {blocks as registry, devices, fixedLayout, safeLink, styles} from './schema.js'
 
 class Safe { constructor(s) { this.s = s } toString() { return this.s } }
@@ -186,6 +187,8 @@ export function renderHeader(h, theme, c, other = {}) {
 <button id="sound" type="button" aria-pressed="false" aria-label="${c.ui('تشغيل الصوت')}"><i></i><i></i><i></i><i></i></button>
 ${c.button(h.label, h.link, 'pill', false)}`
 }
+/** The opening animation. Decoration only: hidden from screen readers, shown by CSS when the page asks for it. */
+export const renderOpening = theme => html`<div class="curtain" aria-hidden="true"><i class="back"></i><svg viewBox="-500 -500 1000 1000">${feathers.map((d, i) => html`<path pathLength="1" style="--i:${23 - i}" d="${d}"/>`)}</svg><p>${[...(theme?.logo || 'miqnaas.')].map((x, i) => html`<span style="--i:${i}">${x}</span>`)}</p><b></b></div>`
 export function renderFooter(f, theme, c) {
   const logo = theme?.logo || 'miqnaas.', extra = (f.columns?.length || f.social?.length || c.t(f.copyright))
   return html`${f.wing !== false && html`<img class="finale" src="${c.root}wing-cut.webp" alt="" width="1024" height="1024" loading="lazy" decoding="async">

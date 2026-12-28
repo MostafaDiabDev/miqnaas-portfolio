@@ -103,6 +103,6 @@ for (const [kind, item] of all) for (const locale of ['ar', 'en']) {
 await writeFile(out + '/sitemap.xml', sitemap())
 // GitHub Pages serves 404.html for unknown addresses. It shows pages published after this build.
 const base = new URL(site).pathname, blank = context(cms, {root: base, storage})
-await writeFile(out + '/404.html', fill(await readFile('src/index.html', 'utf8'), {root: base, attributes: ` data-root="${base}"`, tags: `<title>Miqnaas</title>\n<meta name="robots" content="noindex">\n<script>if(location.pathname.startsWith(${JSON.stringify(base + 'en/')})){document.documentElement.lang='en';document.documentElement.dir='ltr'}</script>`, header: renderHeader(cms.header, cms.theme, blank, {href: base + 'en/'}), main: '', footer: renderFooter(cms.footer, cms.theme, blank)}))
+await writeFile(out + '/404.html', fill(await readFile('src/index.html', 'utf8'), {root: base, attributes: ` data-root="${base}"`, tags: `<title>Miqnaas</title>\n<meta name="robots" content="noindex">\n<script>if(location.pathname.startsWith(${JSON.stringify(base + 'en/')})){document.documentElement.lang='en';document.documentElement.dir='ltr'}</script>`, plain: true, header: renderHeader(cms.header, cms.theme, blank, {href: base + 'en/'}), main: '', footer: renderFooter(cms.footer, cms.theme, blank)}))
 console.log(`${count} pages from ${from}`)
 }

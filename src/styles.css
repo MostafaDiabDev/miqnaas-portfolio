@@ -164,3 +164,20 @@ input,textarea{font-size:16px}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after,::details-content{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
 @media(min-width:1800px){body{font-size:20px}nav,.pill{font-size:18px}.pill{min-height:54px;padding-inline:42px}small{font-size:17px}header .logo{font-size:48px}}
 @media(min-width:561px) and (max-width:900px) and (min-height:591px){.pill{font-size:17px;padding-inline:30px}#toggle{font-size:17px}small{font-size:15px}.js:not(.static) .screen .copy p{font-size:21px}.strip ul{font-size:20px}}
+/* Opening: see src/opening.js. If scripts fail it leaves by itself after five seconds. */
+.curtain{display:none}
+.curtain-on .curtain{display:grid;position:fixed;inset:0;z-index:90;place-content:center;justify-items:center;overflow:hidden;animation:curtain-gone .5s 5.2s forwards}
+.curtain .back{position:absolute;inset:0;background:var(--night)}
+.curtain svg{position:relative;width:min(62vw,52svh);height:min(62vw,52svh);overflow:visible;will-change:transform}
+.curtain path{fill:none;stroke:#dcd9d2;stroke-width:1.6;vector-effect:non-scaling-stroke;stroke-linejoin:round;stroke-dasharray:1;stroke-dashoffset:1;animation:feather-draw 1s calc(var(--i)*30ms) cubic-bezier(.45,.05,.2,1) forwards}
+.curtain p{position:relative;margin:3svh 0 0;font-size:clamp(20px,2vw,30px);font-weight:700;line-height:1;direction:ltr;overflow:hidden;color:var(--paper)}
+.curtain p span{display:inline-block;transform:translateY(110%);animation:curtain-letter .7s calc(.35s + var(--i)*45ms) var(--ease) forwards}
+.curtain b{position:relative;width:min(180px,40vw);height:2px;margin-top:2svh;background:var(--ember);transform:scaleX(0);animation:curtain-line 1.7s cubic-bezier(.5,0,.1,1) forwards}
+.curtain.leaving{pointer-events:none}
+.curtain.leaving .back{opacity:0;transition:opacity calc(var(--leave)*.42) calc(var(--leave)*.55) ease-out}
+.curtain.leaving p,.curtain.leaving b{opacity:0;transition:opacity calc(var(--leave)*.3)}
+@keyframes feather-draw{0%{stroke:var(--ember)}65%{stroke:var(--ember)}to{stroke-dashoffset:0;stroke:#dcd9d2}}
+@keyframes curtain-letter{to{transform:none}}
+@keyframes curtain-line{to{transform:none}}
+@keyframes curtain-gone{to{opacity:0;visibility:hidden}}
+@media(prefers-reduced-motion:reduce){.curtain-on .curtain{display:none}}

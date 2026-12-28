@@ -27,6 +27,7 @@ export async function world(options) {
   async function open(path = '', {width = 1440, height = 900, lang = 'ar', ...more} = {}) {
     const context = await browser.newContext({viewport: {width, height}, ...(width < 800 ? {isMobile: true, hasTouch: true} : {}), acceptDownloads: true, ...more})
     await context.route(URL_ + '/**', api.route)
+    await context.addInitScript(() => { try { sessionStorage.setItem('opening', '1') } catch {} })      // the opening has its own tests
     await context.addInitScript(l => { try { if (!localStorage.getItem('studio-lang')) localStorage.setItem('studio-lang', l) } catch {} }, lang)
     context.on('page', p => watch(p)); if (!path.startsWith('admin/')) { while (visitors.length > 1) await visitors.shift().close().catch(() => {}); visitors.push(context) }      // pages with 3D keep the processor busy
     context.setDefaultTimeout(9000)
