@@ -77,13 +77,24 @@ function forgot() {
   }}, field(S('البريد الإلكتروني', 'Email'), {type: 'email', name: 'email', autocomplete: 'username'}), note, go), button(S('رجوع', 'Back'), login, {kind: 'ghost'}))
 }
 function newPassword() {
-  const error = h('p.error', {role: 'alert'})
+  const error = h('p.error', {role: 'alert'}), go = button(S('حفظ', 'Save'), null, {type: 'submit', kind: 'primary'})
   card(h('h1', invited ? S('أهلًا بك، اختر كلمة مرورك', 'Welcome, choose your password') : S('كلمة مرور جديدة', 'New password')), h('form.form', {onsubmit: async e => {
     e.preventDefault()
-    const {error: bad} = await env.db.auth.updateUser({password: e.target.elements.password.value})
-    if (bad) return say(error, S('تعذّر الحفظ. افتح الرابط من جديد أو اختر كلمة أقوى.', 'Could not save it. Open the link again or choose a stronger password.'))
-    recovering = invited = false; history.replaceState(null, '', location.pathname); enter(env.user, true)
-  }}, field(S('كلمة المرور (10 أحرف على الأقل)', 'Password (at least 10 characters)'), {type: 'password', name: 'password', minLength: 10, autocomplete: 'new-password'}), error, button(S('حفظ', 'Save'), null, {type: 'submit', kind: 'primary'})))
+    if (go.disabled || !recovering || !env.user) return
+    const {password, confirmation} = e.target.elements
+    say(error, '')
+    if (password.value !== confirmation.value) return say(error, S('كلمتا المرور غير متطابقتين.', 'Passwords do not match.'))
+    const mine = turn, user = env.user
+    go.disabled = true
+    try {
+      const {error: bad} = await env.db.auth.updateUser({password: password.value})
+      if (mine !== turn || !recovering) return
+      if (bad) return say(error, S('تعذّر الحفظ. افتح الرابط من جديد أو اختر كلمة أقوى.', 'Could not save it. Open the link again or choose a stronger password.'))
+      recovering = invited = false; history.replaceState(null, '', location.pathname); enter(user, true)
+    } catch {
+      if (mine === turn && recovering) say(error, S('تعذّر الحفظ. حاول مرة أخرى.', 'Could not save it. Try again.'))
+    } finally { go.disabled = false }
+  }}, field(S('كلمة المرور (10 أحرف على الأقل)', 'Password (at least 10 characters)'), {type: 'password', name: 'password', minLength: 10, autocomplete: 'new-password'}), field(S('تأكيد كلمة المرور', 'Confirm password'), {type: 'password', name: 'confirmation', minLength: 10, autocomplete: 'new-password'}), error, go), leave())
 }
 async function secondStep() {
   const mine = turn, error = h('p.error', {role: 'alert'}), {data} = await env.db.auth.mfa.listFactors(), factor = data?.totp?.find(x => x.status === 'verified')
@@ -124,6 +135,15 @@ else {
   env.db = createClient(supabaseUrl, supabaseKey); env.ops = operations(env.db)
   env.db.auth.onAuthStateChange((event, session) => {
     // Supabase asks that no other call is awaited inside this callback.
-    setTimeout(() => { if (event === 'PASSWORD_RECOVERY' || invited && session) { recovering = true; env.user = session?.user; newPassword() } else enter(session?.user ?? null) })
+    setTimeout(() => {
+      if (event === 'SIGNED_OUT') { recovering = invited = false; return enter(null, true) }
+      if (recovering) {
+        if (!session || session.user.id !== env.user?.id) { recovering = invited = false; enter(session?.user ?? null, true) }
+        return
+      }
+      if (session && (event === 'PASSWORD_RECOVERY' || invited)) {
+        ++turn; recovering = true; entered = null; env.user = session.user; newPassword()
+      } else enter(session?.user ?? null)
+    })
   })
 }

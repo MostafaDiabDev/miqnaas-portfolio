@@ -18,7 +18,7 @@ const name = id => Object.keys(people).find(k => people[k] === id)
 export async function supabase(options) {
   const s = await database(options), files = new Map(), log = []
   const state = {down: false, base: URL_, slow: 0, files, log, ...s}, token = (id, aal = 'aal1') => signed({iss: state.base + '/auth/v1', sub: id, aal})
-  const clients = new Map(), asks = new Map(), codes = new Map(), grants = new Map()        // the OAuth part
+  const passwords = new Map(), clients = new Map(), asks = new Map(), codes = new Map(), grants = new Map()        // the OAuth part
   const sets = new Set((await s.db.query(`select proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace where nspname = 'public' and proretset`)).rows.map(r => r.proname))
   const factors = async id => (await s.db.query('select * from auth.mfa_factors where user_id = $1', [id])).rows.map(f => ({id: 'factor-1', factor_type: 'totp', status: f.status}))
   const user = async id => ({id, aud: 'authenticated', email: name(id) + '@miqnaas.test', factors: await factors(id)})
@@ -48,7 +48,7 @@ export async function supabase(options) {
       const b = json()
       if (url.searchParams.get('grant_type') === 'refresh_token') { const [id, level] = b.refresh_token.split('|'); return [200, await session(id, level)] }
       const role = b.email.split('@')[0]; if ((await s.db.query('select 1 from auth.users where email = $1 and banned_until > now()', [b.email])).rows.length) return [400, {code: 'user_banned', msg: 'User is banned'}]
-      return people[role] && b.password === PASSWORD ? [200, await session(people[role])] : [400, {code: 'invalid_credentials', msg: 'Invalid login credentials'}]
+      return people[role] && b.password === (passwords.get(people[role]) || PASSWORD) ? [200, await session(people[role])] : [400, {code: 'invalid_credentials', msg: 'Invalid login credentials'}]
     }
     if (p === '/functions/v1/studio-api') {
       const inner = async (address, o = {}) => { const u = new URL(address), [status, body, type] = await answer(o.method || 'GET', u, Object.fromEntries(Object.entries(o.headers || {}).map(([k, v]) => [k.toLowerCase(), v])), Buffer.from(o.body || '')); return new Response([204, 304].includes(status) ? null : type ? body : JSON.stringify(body), {status, headers: {'content-type': type || 'application/json'}}) }
@@ -77,7 +77,11 @@ export async function supabase(options) {
       if (b.get('grant_type') === 'refresh_token') { const [user, client, key] = b.get('refresh_token').split('|'); return grants.get(user + client) === key ? issue(user, client) : [400, {error: 'invalid_grant'}] }
       const c = codes.get(b.get('code')); codes.delete(b.get('code')); return c && createHash('sha256').update(b.get('code_verifier') || '').digest('base64url') === c.challenge && c.to === b.get('redirect_uri') ? issue(c.user, c.client) : [400, {error: 'invalid_grant'}]
     }
-    if (p === '/auth/v1/user') return claims ? [200, await user(claims.sub)] : [401, {}]
+    if (p === '/auth/v1/user') {
+      if (!claims) return [401, {}]
+      if (method === 'PUT' && typeof json().password === 'string') { passwords.set(claims.sub, json().password); log.push(['password_updated', name(claims.sub)]) }
+      return [200, await user(claims.sub)]
+    }
     if (p === '/auth/v1/recover') { log.push(['recover', json().email, url.searchParams.get('redirect_to')]); return [200, {}] }
     if (p.endsWith('/challenge')) return [200, {id: 'challenge-1', type: 'totp', expires_at: 0}]
     if (p.endsWith('/verify') && p.includes('/factors/')) return json().code === '123456' ? [200, await session(claims.sub, 'aal2')] : [422, {code: 'mfa_verification_failed', msg: 'Invalid TOTP code entered'}]
