@@ -11,7 +11,7 @@ export const html = (parts, ...values) => new Safe(parts.reduce((out, part, i) =
 const no = i => String(i + 1).padStart(2, '0')
 
 /** Small, safe text format: blank line = paragraph, "## " heading, "- " list, **bold**, [text](link). */
-export function rich(text, c) {
+export function rich(text, c, title = html`h3`) {
   const inline = line => {
     const out = [], rule = /\*\*(.+?)\*\*|\[([^\]]+)\]\(([^)\s]+)\)/g
     let at = 0
@@ -25,7 +25,7 @@ export function rich(text, c) {
     const lines = part.trim().split('\n')
     const list = l => html`<ul>${l.map(x => html`<li>${inline(x.slice(2))}</li>`)}</ul>`, bullets = l => l.length && l.every(x => x.startsWith('- ')), rest = lines.slice(1)
     if (bullets(lines)) return list(lines)
-    if (lines[0].startsWith('## ')) return html`<h3>${inline(lines[0].slice(3))}</h3>${bullets(rest) ? list(rest) : rest.length ? html`<p>${inline(rest.join(' '))}</p>` : ''}`
+    if (lines[0].startsWith('## ')) return html`<${title}>${inline(lines[0].slice(3))}</${title}>${bullets(rest) ? list(rest) : rest.length ? html`<p>${inline(rest.join(' '))}</p>` : ''}`
     return html`<p>${lines.map((l, i) => i ? [html`<br>`, ...inline(l)] : inline(l))}</p>`
   })
 }
@@ -254,7 +254,7 @@ export function renderMain(kind, item, c) {
   if (kind === 'page') return renderBlocks(item.blocks, c)
   if (kind === 'project') { const all = c.list('project'), i = all.findIndex(x => x.key === item.key); return html`<div class="case-page">${renderCase(item, c, all[(i + 1) % (all.length || 1)], true)}</div>` }
   const near = kind === 'service' && item.category ? c.list('service').filter(s => s.category === item.category && s.key !== item.key).slice(0, 3) : []
-  return html`<article class="reading"><h1>${c.t(item.title)}</h1><p class="lead">${c.t(item.summary)}</p>${item.image && c.img(item.image, {eager: true})}<div class="prose">${rich(c.t(item.body), c)}</div>${item.points?.length ? html`<ul class="chips">${item.points.map(x => html`<li>${c.t(x.text)}</li>`)}</ul>` : ''}${c.button({ar: 'ابدأ مشروعك', en: 'Start a project'}, 'brief', 'pill big')}</article>${kind === 'service' && near.length ? html`<section class="b-servicelist"><h2 class="group reveal">${c.ui('خدمات مرتبطة')}</h2><div class="cards three">${near.map(s => serviceCard(s, c))}</div></section>` : ''}`
+  return html`<article class="reading"><h1>${c.t(item.title)}</h1><p class="lead">${c.t(item.summary)}</p>${item.image && c.img(item.image, {eager: true})}<div class="prose">${rich(c.t(item.body), c, html`h2`)}</div>${item.points?.length ? html`<ul class="chips">${item.points.map(x => html`<li>${c.t(x.text)}</li>`)}</ul>` : ''}${c.button({ar: 'ابدأ مشروعك', en: 'Start a project'}, 'brief', 'pill big')}</article>${kind === 'service' && near.length ? html`<section class="b-servicelist"><h2 class="group reveal">${c.ui('خدمات مرتبطة')}</h2><div class="cards three">${near.map(s => serviceCard(s, c))}</div></section>` : ''}`
 }
 /** Title, description and sharing data of a page. */
 export function meta(kind, item, c) {

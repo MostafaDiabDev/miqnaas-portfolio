@@ -1,5 +1,7 @@
 # Miqnaas website
 
+**Launching?** Start with [docs/release](docs/release/01-status.md). It replaces older launch steps, and the first production project (`koahkmqszjrppmledqxy`) is no longer used.
+
 Static site: upload the contents of `dist/` to any host. No server code.
 
     npm install

@@ -1,5 +1,7 @@
 # Setup, launch and going back
 
+**Launching?** Start with [docs/release](../release/01-status.md). It replaces older launch steps, and the first production project (`koahkmqszjrppmledqxy`) is no longer used.
+
 Nothing here has been done on production. Each step marked **approve** needs the owner's yes.
 
 ## Staging

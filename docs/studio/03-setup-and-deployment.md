@@ -1,5 +1,7 @@
 # Miqnaas Studio: setup, deployment, rollback
 
+**Launching?** Start with [docs/release](../release/01-status.md). It replaces older launch steps, and the first production project (`koahkmqszjrppmledqxy`) is no longer used.
+
 **Order matters: database first, then merge.** The current live site and dashboard keep working on the new database, and this is tested. The new dashboard on the old database only shows "not updated yet".
 
 ## 1. Before
