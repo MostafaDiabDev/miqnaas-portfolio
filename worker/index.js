@@ -92,8 +92,18 @@ async function ready(env) {
 /** Shown when the database cannot confirm what is published. Fixed words only, nothing from the CMS. */
 const away = (env, request) => new Response(request.method === 'HEAD' ? null : `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Miqnaas</title><link rel="stylesheet" href="/styles.css"><link rel="stylesheet" href="/sections.css"><link rel="stylesheet" href="/blocks.css"></head><body><main id="home"><article class="reading"><h1>نعود بعد لحظات</h1><p class="lead">الموقع غير متاح الآن. حاول مرة أخرى بعد قليل.</p><p lang="en" dir="ltr">The site is briefly unavailable. Please try again in a moment.</p></article></main></body></html>`, {status: 503, headers: {...secure(env), 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'retry-after': '30', 'x-robots-tag': 'noindex', 'content-security-policy': "default-src 'none'; style-src 'self'; font-src 'self'; base-uri 'none'; frame-ancestors 'none'"}})
 
+/** The protected preview asks for a password. Sign-in for assistants and health checks have their own rules, so they are left out. */
+async function locked(request, env, url) {
+  if (env.ENVIRONMENT !== 'preview' || ['/mcp', '/api/refresh', '/healthz', '/readyz'].includes(url.pathname) || url.pathname.startsWith('/.well-known/')) return null
+  const closed = {'x-robots-tag': 'noindex, nofollow'}
+  if (!env.PREVIEW_PASSWORD) return plain(env, 503, 'The preview has no password yet, so it stays closed.', closed)
+  const digest = async t => new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t))), [, sent = ''] = (request.headers.get('authorization') || '').match(/^Basic ([A-Za-z0-9+/=]+)$/) || []
+  let given = ''; try { given = new TextDecoder().decode(Uint8Array.from(atob(sent), c => c.charCodeAt(0))).split(':').slice(1).join(':') } catch {}
+  const [a, b] = await Promise.all([digest(given), digest(env.PREVIEW_PASSWORD)]); let same = 0; for (let i = 0; i < 32; i++) same |= a[i] ^ b[i]
+  return same === 0 && given ? null : plain(env, 401, 'Password needed', {...closed, 'www-authenticate': 'Basic realm="Miqnaas preview", charset="UTF-8"'})
+}
 async function route(request, env, ctx) {
-  const url = new URL(request.url), home = new URL(env.SITE_URL)
+  const url = new URL(request.url), home = new URL(env.SITE_URL), shut = await locked(request, env, url); if (shut) return shut
   if (url.pathname === '/healthz') return json(env, 200, {ok: true, release: env.RELEASE || 'dev'})
   if (url.pathname === '/readyz') return ready(env)
   if (env.ENVIRONMENT === 'production' && url.host !== home.host) return Response.redirect(home.origin + url.pathname + url.search, 301)      // www, old names
@@ -117,6 +127,7 @@ async function route(request, env, ctx) {
   if (path === '/robots.txt') return plain(env, 200, env.ENVIRONMENT === 'production' ? `User-agent: *\nDisallow: /admin/\nDisallow: /preview/\nDisallow: /api/\nSitemap: ${env.SITE_URL}sitemap.xml\n` : 'User-agent: *\nDisallow: /\n', {'cache-control': 'public, max-age=3600'})
   if (path === '/sitemap.xml') { const m = await load(env); return new Response(m.site.sitemap(), {headers: {...secure(env), 'content-type': 'application/xml; charset=utf-8', 'cache-control': 'no-cache'}}) }
   const old = path.match(/^\/miqnaas-portfolio(\/.*)?$/); if (old) return Response.redirect(url.origin + encodeURI(old[1] || '/') + url.search, 301)         // the GitHub Pages address
+  if (env.ENVIRONMENT === 'preview' && /\.[a-z0-9]+$/.test(path)) { const file = await env.ASSETS.fetch(request); if (file.status !== 404) return file }      // here files pass the password first
   return visit(request, env, url, path)
 }
 export default {

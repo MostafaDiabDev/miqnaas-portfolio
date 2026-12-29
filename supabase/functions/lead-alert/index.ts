@@ -4,7 +4,7 @@ import {handler} from './alert.js'
 
 // Each project leads to its own studio. Not secret. STUDIO_URL, if set, wins.
 const studios: Record<string, string> = {
-  'https://koahkmqszjrppmledqxy.supabase.co': 'https://mostafadiabdev.github.io/miqnaas-portfolio/admin/',
+  'https://REPLACE-production-project.supabase.co': 'https://REPLACE-domain/admin/',
   'https://odneufpnalmvaboyisrd.supabase.co': 'https://miqnaas-staging.mostafadiab0606.workers.dev/admin/',
 }
 const url = Deno.env.get('SUPABASE_URL')!, keys = JSON.parse(Deno.env.get('SUPABASE_PUBLISHABLE_KEYS') || '{}')

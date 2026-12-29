@@ -7,6 +7,8 @@ import {readFile} from 'node:fs/promises'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import {after, before, test} from 'node:test'
+import {seedSql} from '../tools/build_seed_sql.mjs'
+import * as demo from './fixtures/demo.mjs'
 import {people, supabaseParts} from './helpers/database.mjs'
 
 const base = '/usr/lib/postgresql', bin = existsSync(base) ? join(base, readdirSync(base).sort((a, b) => b - a)[0], 'bin') : null, skip = !bin && 'PostgreSQL is not installed here'
@@ -24,7 +26,7 @@ before(async () => {
   run('initdb', ['-D', join(dir, 'data'), '-U', 'postgres', '-A', 'trust', '--no-sync', '-E', 'UTF8', '--locale=C.UTF-8']); run('pg_ctl', ['-D', join(dir, 'data'), '-w', '-l', join(dir, 'log'), '-o', `-k ${dir} -p ${port} -c listen_addresses='' -c fsync=off`, 'start'])
   sql('create database site', 'postgres'); sql(supabaseParts)
   for (const [role, id] of Object.entries(people)) sql(`insert into auth.users (id, email) values ('${id}', '${role}@miqnaas.test')`)
-  for (const f of ['1-setup', '3-brief-and-settings', '4-studio', '5-studio-content', '6-alerts', '7-platform']) sql((await readFile(new URL(`../supabase/${f}.sql`, import.meta.url), 'utf8')).replace(/^create extension .*$/gm, ''))
+  for (const f of ['1-setup', '3-brief-and-settings', '4-studio', '5-studio-content', '6-alerts', '7-platform', '8-handover']) sql((f[0] === '5' ? seedSql(demo) : await readFile(new URL(`../supabase/${f}.sql`, import.meta.url), 'utf8')).replace(/^create extension .*$/gm, ''))
   sql(Object.entries(people).filter(([r]) => r !== 'stranger').map(([r, id]) => `insert into private.user_roles values ('${id}', '${r}') on conflict (user_id) do update set role = excluded.role`).join(';'))
 })
 after(() => { if (dir) { try { run('pg_ctl', ['-D', join(dir, 'data'), '-m', 'immediate', 'stop']) } catch {} rmSync(dir, {recursive: true, force: true}) } })

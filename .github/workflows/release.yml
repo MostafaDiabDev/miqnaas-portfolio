@@ -7,7 +7,7 @@ on:
   # GitHub shows the manual button only once this file is on main. Until then, and for trying a branch,
   # pushing it to "staging" releases it to staging. Production can only be started by hand, from main.
   push:
-    branches: [staging]
+    branches: [staging, release/production-readiness]
   workflow_dispatch:
     inputs:
       target:
@@ -20,14 +20,40 @@ permissions:
   contents: read
 
 concurrency:
-  group: release-${{ inputs.target || 'staging' }}
+  group: release-${{ inputs.target || github.ref_name }}
 
 jobs:
   tests:
     uses: ./.github/workflows/test.yml
 
+  # The release branch goes to the protected preview only, and only once that environment has its Cloudflare token.
+  preview:
+    needs: tests
+    if: github.ref == 'refs/heads/release/production-readiness'
+    runs-on: ubuntu-latest
+    environment: preview
+    steps:
+      - id: ready
+        run: '[ -n "$TOKEN" ] && echo "yes=1" >> "$GITHUB_OUTPUT" || echo "::notice::The preview environment has no CLOUDFLARE_API_TOKEN yet. Nothing was deployed."'
+        env:
+          TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      - if: steps.ready.outputs.yes
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
+      - if: steps.ready.outputs.yes
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7
+        with:
+          node-version: 22
+          cache: npm
+      - if: steps.ready.outputs.yes
+        run: npm ci && npm run build:server && node tools/check.mjs dist-server && npx wrangler deploy --env preview --var RELEASE:${{ github.sha }}
+        env:
+          ENVIRONMENT: preview
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+
   staging:
     needs: tests
+    if: github.ref != 'refs/heads/release/production-readiness'
     runs-on: ubuntu-latest
     environment: staging
     steps: &deploy

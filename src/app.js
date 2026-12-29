@@ -140,11 +140,15 @@ function speaker(s) {
     addEventListener('pointerup', resume, true); addEventListener('keydown', resume, true)
   }
 }
-/** The wing lands on three tiles: the featured projects, topped up from the rest when there are fewer. */
+/** The wing lands on three tiles: the featured projects, topped up from the rest when there are fewer. Until there are any: the services. */
 function tiles() {
   const c = view(), small = matchMedia('(max-width:900px)').matches, all = c.list('project')
   const list = [...new Set([...featured(site), ...all])].filter(p => c.media(p.cover))
-  if (!list.length) throw Error('No projects to land on')
+  if (!list.length) {
+    const film = (site.items.page?.find(p => p.key === 'home')?.blocks || []).find(b => b.type === 'serviceList' && b.variant === 'film'), offers = c.pick('service', film?.props?.items).filter(s => c.media(s.image))
+    if (!offers.length) throw Error('Nothing to land on')
+    return [0, 1, 2].map(i => offers[i % offers.length]).map(s => ({title: c.t(s.title), image: c.file(s.image, small), open: () => { location.href = c.url('service', s) }}))
+  }
   return [0, 1, 2].map(i => list[i % list.length]).map(p => ({key: p.key, title: c.t(p.title), image: c.file(p.cover, small)}))
 }
 function start(s) {
@@ -156,7 +160,7 @@ function start(s) {
   if (m.reveal !== 800) page.style.setProperty('--slow', m.reveal + 'ms')
   menu(); speaker(s)
   const moving = !reduced && m.enabled
-  setTimeout(() => opening(moving && m.opening))                      // after the choice of a still page just below
+  setTimeout(() => opening(moving && m.opening && Boolean(s)))                      // after the choice of a still page just below
   if (!moving || !$('.sequence') || !m.wing) page.classList.add('static')
   if (!moving) { page.classList.remove('js'); return }
   // Reveals: one easing, one distance, a short stagger between siblings.
@@ -167,7 +171,7 @@ function start(s) {
   motion({openProject, hover: m.hover})
   if (window.WebGL2RenderingContext && m.scenes) import('./depth.js').then(x => {
     enliven = x.enliven
-    for (const el of $$('.case')) { const p = site.items.project?.find(y => y.key === el.dataset.key); if (p) scene(p, el.querySelector('img'), el.querySelector('.stick')) }
+    for (const el of $$('.case')) { const p = el.dataset.service ? site.items.service?.find(y => y.key === el.dataset.service) : site.items.project?.find(y => y.key === el.dataset.key); if (p) scene(p, el.querySelector('img'), el.querySelector('.stick')) }
     if (route?.kind === 'project') { const p = site.items.project.find(y => y.key === route.key); if (p) scene(p, $('.case-hero img'), $('.case-hero')) }
   }).catch(() => {})
   if ($('.sequence') && m.wing) Promise.resolve().then(async () => (await import('./cinema.js')).cinema({tiles: tiles(), openProject, quality})).catch(e => {

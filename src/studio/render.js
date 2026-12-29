@@ -23,8 +23,9 @@ export function rich(text, c) {
   }
   return String(text || '').split(/\n\s*\n/).filter(x => x.trim()).map(part => {
     const lines = part.trim().split('\n')
-    if (lines.every(l => l.startsWith('- '))) return html`<ul>${lines.map(l => html`<li>${inline(l.slice(2))}</li>`)}</ul>`
-    if (lines[0].startsWith('## ')) return html`<h3>${inline(lines[0].slice(3))}</h3>${lines.length > 1 ? html`<p>${inline(lines.slice(1).join(' '))}</p>` : ''}`
+    const list = l => html`<ul>${l.map(x => html`<li>${inline(x.slice(2))}</li>`)}</ul>`, bullets = l => l.length && l.every(x => x.startsWith('- ')), rest = lines.slice(1)
+    if (bullets(lines)) return list(lines)
+    if (lines[0].startsWith('## ')) return html`<h3>${inline(lines[0].slice(3))}</h3>${bullets(rest) ? list(rest) : rest.length ? html`<p>${inline(rest.join(' '))}</p>` : ''}`
     return html`<p>${lines.map((l, i) => i ? [html`<br>`, ...inline(l)] : inline(l))}</p>`
   })
 }
@@ -80,6 +81,12 @@ const scene = (p, i, total, c) => html`<article class="case" data-track="pin" da
 <div class="frame">${c.img(p.cover, {style: `object-position:${focus(p)}`})}</div>
 <div class="caption"><small>${no(i)} / ${no(total - 1)}&emsp;${p.tag}</small><h3>${c.t(p.title)}</h3><p>${c.t(p.summary)}</p><button type="button" class="pill" data-project="${p.key}">${c.ui('شاهد المشروع')} <i aria-hidden="true">${c.arrow}</i></button></div>
 </div></article>`
+/** The same scene for a service. It leads to the service's own page. */
+const serviceScene = (s, i, total, c) => html`<article class="case" data-track="pin" data-service="${s.key}" data-href="${c.url('service', s)}"><div class="stick">
+<div class="frame">${c.img(s.image, {style: `object-position:${focus(s)}`})}</div>
+<div class="caption"><small>${no(i)} / ${no(total - 1)}${s.tag && html`&emsp;${s.tag}`}</small><h3>${c.t(s.title)}</h3><p>${c.t(s.summary)}</p><a class="pill" href="${c.url('service', s)}">${c.ui('اكتشف الخدمة')} <i aria-hidden="true">${c.arrow}</i></a></div>
+</div></article>`
+const serviceCard = (s, c) => html`<a class="card reveal${s.image ? '' : ' words'}" href="${c.url('service', s)}">${s.image && html`<div>${c.img(s.image, {sizes: '(max-width:900px) 90vw, 30vw'})}</div>`}<h3>${c.t(s.title)}</h3><p>${c.t(s.summary)}</p></a>`
 const card = (p, c) => html`<a class="card" href="${c.url('project', p)}" data-project="${p.key}"><div>${c.img(p.cover, {sizes: '(max-width:900px) 90vw, 45vw', style: `object-position:${focus(p)}`})}</div><small>${p.tag}</small><h3>${c.t(p.title)}</h3><p>${c.t(p.summary)}</p></a>`
 export const featured = site => { const all = site.items?.project || [], top = all.filter(p => p.rank).sort((a, b) => a.rank - b.rank); return top.length ? top : all }
 const projectsFor = (b, c) => (b.bindings?.only === 'all' ? c.list('project') : featured(c.site)).slice(0, b.bindings?.limit || 12)
@@ -107,7 +114,9 @@ ${words}
 <p data-words${e('text')}>${c.t(b.props.text)}</p>
 </div></div>`,
   projectGrid: (b, c, e) => {
-    const list = projectsFor(b, c), intro = html`${head(b.props, c, e)}${(c.t(b.props.text) || c.edit) && html`
+    const list = projectsFor(b, c)
+    if (!list.length) return c.t(b.props.emptyTitle) || c.t(b.props.emptyText) || c.edit ? html`<div class="empty-state"><h2 class="reveal"${e('emptyTitle')}>${c.t(b.props.emptyTitle) || c.ui('لا توجد مشاريع منشورة بعد.')}</h2><p class="reveal"${e('emptyText')}>${c.t(b.props.emptyText)}</p>${c.button({ar: 'ابدأ مشروعك', en: 'Start a project'}, 'brief')}</div>` : ''
+    const intro = html`${head(b.props, c, e)}${(c.t(b.props.text) || c.edit) && html`
 <p class="reveal"${e('text')}>${c.t(b.props.text)}</p>`}`
     return b.variant === 'film' ? html`<div class="intro">
 ${intro}
@@ -117,9 +126,19 @@ ${list.map((p, i) => html`${i ? '\n' : ''}${scene(p, i, list.length, c)}`)}` : h
   featuredProject: (b, c) => { const p = c.find('project', b.props.project); return p ? scene(p, 0, 1, c) : '' },
   beforeAfter: (b, c, e) => html`${head(b.props, c, e)}<div class="compare" style="--at:50%">${c.img(b.props.before)}<div>${c.img(b.props.after)}</div><input type="range" min="0" max="100" value="50" aria-label="${c.t(b.props.title) || c.ui('قبل وبعد')}"></div>`,
   gallery: (b, c, e) => html`${head(b.props, c, e)}<div class="gallery">${b.props.items.map(x => html`<figure class="reveal">${c.img(x.image, {sizes: '(max-width:900px) 90vw, 45vw'})}${c.t(x.caption) && html`<figcaption>${c.t(x.caption)}</figcaption>`}</figure>`)}</div>`,
-  serviceList: (b, c, e) => html`${head(b.props, c, e)}<div class="cards three">${c.pick('service', b.props.items).map(s => html`<a class="card reveal" href="${c.url('service', s)}">${s.image && html`<div>${c.img(s.image, {sizes: '(max-width:900px) 90vw, 30vw'})}</div>`}<h3>${c.t(s.title)}</h3><p>${c.t(s.summary)}</p></a>`)}</div>`,
+  serviceList: (b, c, e) => {
+    const list = c.pick('service', b.props.items), intro = html`${head(b.props, c, e)}${c.t(b.props.text) && html`
+<p class="reveal"${e('text')}>${c.t(b.props.text)}</p>`}`
+    if (b.variant === 'film') { const shown = list.filter(s => c.media(s.image)); return html`<div class="intro">
+${intro}
+</div>
+${shown.map((s, i) => html`${i ? '\n' : ''}${serviceScene(s, i, shown.length, c)}`)}` }
+    // Everything published: under its category, in the order of the categories. Hand-picked services stay in one row.
+    const groups = b.props.items?.length ? [] : c.list('term').map(x => [x, list.filter(s => s.category === x.id)]).filter(([, l]) => l.length), rest = list.filter(s => !groups.some(([, l]) => l.includes(s)))
+    return html`${intro}${groups.map(([x, l]) => html`<h2 class="group reveal">${c.t(x.title)}</h2><div class="cards three">${l.map(s => serviceCard(s, c))}</div>`)}${rest.length ? html`<div class="cards three">${rest.map(s => serviceCard(s, c))}</div>` : ''}`
+  },
   serviceAccordion: (b, c, e) => html`${head(b.props, c, e)}
-${c.pick('service', b.props.items).map((s, i) => html`${i ? '\n' : ''}<details name="${b.props.anchor || b.id}" class="reveal"${s.image && html` data-peek="${c.file(s.image, true)}"`}><summary><span class="no">${no(i)}</span><span class="name">${c.t(s.title)}</span></summary><div class="more"><p>${c.t(s.summary)}</p><ul class="chips">${(s.points || []).map(x => html`<li>${c.t(x.text)}</li>`)}</ul></div></details>`)}`,
+${c.pick('service', b.props.items).map((s, i) => html`${i ? '\n' : ''}<details name="${b.props.anchor || b.id}" class="reveal"${s.image && html` data-peek="${c.file(s.image, true)}"`}><summary><span class="no">${no(i)}</span><span class="name">${c.t(s.title)}</span></summary><div class="more"><p>${c.t(s.summary)}${c.t(s.body) && html` <a href="${c.url('service', s)}">${c.ui('تفاصيل الخدمة')}</a>`}</p><ul class="chips">${(s.points || []).map(x => html`<li>${c.t(x.text)}</li>`)}</ul></div></details>`)}`,
   finder: (b, c, e) => {
     const [first] = b.props.items
     return html`${head(b.props, c, e)}
@@ -155,7 +174,7 @@ ${c.pick('article', b.props.items).map((x, i) => html`${i ? '\n' : ''}<details n
 }
 const bare = new Set(['strip', 'brandStatement', 'hero', 'featuredProject'])        // draw their own outer element
 const pinned = new Set(['journey', 'processTimeline'])
-const role = {projectGrid: 'work', serviceAccordion: 'services', finder: 'finder', journey: 'impact', processTimeline: 'process'}
+const role = {projectGrid: 'work', serviceFilm: 'work', serviceAccordion: 'services', finder: 'finder', journey: 'impact', processTimeline: 'process'}
 const names = b => {
   const out = [], given = b.responsive || {}
   if (!fixedLayout(b)) for (const device of Object.keys(devices)) for (const [k, v] of Object.entries(given[device] || {})) if (v && styles[k]) out.push(`${device === 'base' ? '' : device + '-'}${k}${v === true ? '' : '-' + v}`)
@@ -168,7 +187,8 @@ export function renderBlock(b, c) {
   if (!registry[b.type] || !draw[b.type]) return c.edit ? html`<section class="unknown" data-block="${b.id}">${b.type}</section>` : ''
   if (b.responsive?.base?.hide && !c.edit) return ''
   const e = field => c.edit ? html` data-edit="${field}"` : ''
-  const inner = draw[b.type](b, c, e), cls = names(b), known = role[b.type], anchor = b.props?.anchor
+  const inner = draw[b.type](b, c, e), cls = names(b), film = b.variant === 'film', known = role[b.type === 'serviceList' && film ? 'serviceFilm' : b.type], anchor = b.props?.anchor
+  if (inner === '') return ''
   if (bare.has(b.type)) return cls.length || c.edit ? html`<div class="block ${cls.join(' ')}"${c.edit && html` data-block="${b.id}"`}>${inner}</div>` : inner
   if (known && known !== anchor && !(b.type === 'projectGrid' && b.variant !== 'film')) cls.unshift('b-' + known)
   if (!known || (b.type === 'projectGrid' && b.variant !== 'film')) { if (!['faq', 'articleList'].includes(b.type)) cls.unshift('b-' + b.type.toLowerCase()) }
@@ -233,7 +253,8 @@ ${p.concept !== false ? html`<p class="fine rise">${c.ui('نموذج تصوّر�
 export function renderMain(kind, item, c) {
   if (kind === 'page') return renderBlocks(item.blocks, c)
   if (kind === 'project') { const all = c.list('project'), i = all.findIndex(x => x.key === item.key); return html`<div class="case-page">${renderCase(item, c, all[(i + 1) % (all.length || 1)], true)}</div>` }
-  return html`<article class="reading"><h1>${c.t(item.title)}</h1><p class="lead">${c.t(item.summary)}</p>${item.image && c.img(item.image, {eager: true})}<div class="prose">${rich(c.t(item.body), c)}</div>${item.points?.length ? html`<ul class="chips">${item.points.map(x => html`<li>${c.t(x.text)}</li>`)}</ul>` : ''}${c.button({ar: 'ابدأ مشروعك', en: 'Start a project'}, 'brief', 'pill big')}</article>`
+  const near = kind === 'service' && item.category ? c.list('service').filter(s => s.category === item.category && s.key !== item.key).slice(0, 3) : []
+  return html`<article class="reading"><h1>${c.t(item.title)}</h1><p class="lead">${c.t(item.summary)}</p>${item.image && c.img(item.image, {eager: true})}<div class="prose">${rich(c.t(item.body), c)}</div>${item.points?.length ? html`<ul class="chips">${item.points.map(x => html`<li>${c.t(x.text)}</li>`)}</ul>` : ''}${c.button({ar: 'ابدأ مشروعك', en: 'Start a project'}, 'brief', 'pill big')}</article>${kind === 'service' && near.length ? html`<section class="b-servicelist"><h2 class="group reveal">${c.ui('خدمات مرتبطة')}</h2><div class="cards three">${near.map(s => serviceCard(s, c))}</div></section>` : ''}`
 }
 /** Title, description and sharing data of a page. */
 export function meta(kind, item, c) {

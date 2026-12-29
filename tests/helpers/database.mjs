@@ -1,6 +1,8 @@
 // A real Postgres (PGlite) with the parts of Supabase the migrations rely on.
 import {PGlite} from '@electric-sql/pglite'
 import {readFile} from 'node:fs/promises'
+import {seedSql} from '../../tools/build_seed_sql.mjs'
+import * as demo from '../fixtures/demo.mjs'
 
 const sql = async name => (await readFile(new URL('../../supabase/' + name, import.meta.url), 'utf8')).replace(/^create extension .*$/gm, '')      // stood in for below
 export const people = Object.fromEntries(['owner', 'administrator', 'publisher', 'editor', 'sales', 'viewer', 'stranger'].map((role, i) => [role, `00000000-0000-4000-8000-00000000000${i + 1}`]))
@@ -26,7 +28,7 @@ export const supabaseParts = `create role anon nologin; create role authenticate
     alter default privileges in schema public grant execute on functions to anon, authenticated;`
 export const RESOURCE = 'https://miqnaas.test/mcp'
 
-export async function database({seed = true, studio = true, platform = true, mcp = true, before} = {}) {
+export async function database({seed = true /* demo content; 'real' for the website's own */, studio = true, platform = true, mcp = true, before} = {}) {
   const db = new PGlite()
   await db.exec(supabaseParts)
   for (const [role, id] of Object.entries(people)) await db.query('insert into auth.users (id, email) values ($1, $2)', [id, role + '@miqnaas.test'])
@@ -35,9 +37,9 @@ export async function database({seed = true, studio = true, platform = true, mcp
   await before?.(db)
   if (studio) {
     await db.exec(await sql('4-studio.sql'))
-    if (seed) await db.exec(await sql('5-studio-content.sql'))
+    if (seed) await db.exec(seed === 'real' ? await sql('5-studio-content.sql') : seedSql(demo))
     await db.exec(await sql('6-alerts.sql'))
-    if (platform) await db.exec(await sql('7-platform.sql'))
+    if (platform) { await db.exec(await sql('7-platform.sql')); await db.exec(await sql('8-handover.sql')) }
     if (platform && mcp) await db.query(`update private.platform_config set value = $1 where key = 'mcp_resource'`, [RESOURCE])
     for (const role of ['administrator', 'publisher', 'editor', 'sales', 'viewer']) await db.query('insert into private.user_roles (user_id, role) values ($1, $2)', [people[role], role])
   }

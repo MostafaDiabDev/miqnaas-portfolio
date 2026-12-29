@@ -8,7 +8,7 @@
 -- mcp_hosts: where an assistant may send people back to after they approve it.
 -- media_delivery: "copy" while GitHub Pages serves the site, "private" once the server does.
 create table if not exists private.platform_config (key text primary key, value text not null default '');
-insert into private.platform_config values ('mcp_resource', ''), ('mcp_hosts', 'claude.ai,claude.com,chatgpt.com,chat.openai.com,localhost,127.0.0.1'), ('media_delivery', 'copy'), ('project_url', 'https://koahkmqszjrppmledqxy.supabase.co'), ('ip_salt', replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', '')) on conflict do nothing;
+insert into private.platform_config values ('mcp_resource', ''), ('mcp_hosts', 'claude.ai,claude.com,chatgpt.com,chat.openai.com,localhost,127.0.0.1'), ('media_delivery', 'copy'), ('project_url', 'https://REPLACE-production-project.supabase.co'), ('ip_salt', replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', '')) on conflict do nothing;
 create or replace function private.config(name text) returns text language sql stable security definer set search_path = '' as $$ select value from private.platform_config where key = name $$;
 
 -- ---------------------------------------------------------------- 2. connected assistants

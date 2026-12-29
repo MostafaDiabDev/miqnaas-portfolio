@@ -86,9 +86,9 @@ function pointer(openProject) {
   }
   document.querySelectorAll('.case').forEach(el => {
     const stage = el.querySelector('.stick')
-    stage.addEventListener('pointermove', e => { if (e.target.closest('button')) spots[0].off(); else spots[0].move(e) }, {passive: true})
+    stage.addEventListener('pointermove', e => { if (e.target.closest('button, a')) spots[0].off(); else spots[0].move(e) }, {passive: true})
     stage.addEventListener('pointerleave', () => spots[0].off())
-    stage.addEventListener('click', e => { if (!e.target.closest('button')) { spots[0].off(); openProject(el.dataset.key) } })
+    stage.addEventListener('click', e => { if (!e.target.closest('button, a')) { spots[0].off(); if (el.dataset.href) location.href = el.dataset.href; else openProject(el.dataset.key) } })
   })
   const rows = [...document.querySelectorAll('details[data-peek]')], images = rows.map(el => Object.assign(new Image(), {alt: '', src: el.dataset.peek}))
   peek.replaceChildren(...images)

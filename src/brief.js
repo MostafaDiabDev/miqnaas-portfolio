@@ -28,7 +28,7 @@ export function brief(host, {form: config, chosen, close, cue, preview = false})
       field(t('الاسم'), {name: 'name', required: true, autocomplete: 'name', maxLength: 120}),
       field(t('البريد الإلكتروني'), {name: 'email', type: 'email', required: true, autocomplete: 'email', maxLength: 200, dir: 'ltr'}),
       ...(config.company === 'hidden' ? [] : [field(t(config.company === 'required' ? 'الشركة أو العلامة' : 'الشركة أو العلامة (اختياري)'), {name: 'company', required: config.company === 'required', autocomplete: 'organization', maxLength: 120})]),
-      ...(config.message === 'hidden' ? [] : [field(t(config.message === 'required' ? 'احكي لنا أكثر' : 'احكي لنا أكثر (اختياري)'), {name: 'message', required: config.message === 'required', rows: 3, maxLength: 1500}, 'textarea')]))),
+      ...(config.message === 'hidden' ? [] : [field(t(config.message === 'required' ? 'أخبرنا أكثر' : 'أخبرنا أكثر (اختياري)'), {name: 'message', required: config.message === 'required', rows: 3, maxLength: 1500}, 'textarea')]))),
   ]
 
   const back = make('button', {type: 'button', className: 'quiet', textContent: t('السابق')}), next = make('button', {className: 'pill big'})

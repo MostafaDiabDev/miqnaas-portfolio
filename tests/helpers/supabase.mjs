@@ -48,7 +48,7 @@ export async function supabase(options) {
       const b = json()
       if (url.searchParams.get('grant_type') === 'refresh_token') { const [id, level] = b.refresh_token.split('|'); return [200, await session(id, level)] }
       const role = b.email.split('@')[0]; if ((await s.db.query('select 1 from auth.users where email = $1 and banned_until > now()', [b.email])).rows.length) return [400, {code: 'user_banned', msg: 'User is banned'}]
-      return people[role] && b.password === (passwords.get(people[role]) || PASSWORD) ? [200, await session(people[role])] : [400, {code: 'invalid_credentials', msg: 'Invalid login credentials'}]
+      return people[role] && b.password === (passwords.get(people[role]) || PASSWORD) ? [await s.db.query('update auth.users set last_sign_in_at = now() where id = $1', [people[role]]) && 200, await session(people[role])] : [400, {code: 'invalid_credentials', msg: 'Invalid login credentials'}]
     }
     if (p === '/functions/v1/studio-api') {
       const inner = async (address, o = {}) => { const u = new URL(address), [status, body, type] = await answer(o.method || 'GET', u, Object.fromEntries(Object.entries(o.headers || {}).map(([k, v]) => [k.toLowerCase(), v])), Buffer.from(o.body || '')); return new Response([204, 304].includes(status) ? null : type ? body : JSON.stringify(body), {status, headers: {'content-type': type || 'application/json'}}) }

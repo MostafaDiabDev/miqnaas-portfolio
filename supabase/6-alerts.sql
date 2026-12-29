@@ -46,7 +46,7 @@ create or replace function private.alerts_kick() returns void language plpgsql s
 begin
   if exists (select 1 from private.lead_alerts where state = 'pending' and next_at <= now()) then
     perform net.http_post(
-      url := 'https://koahkmqszjrppmledqxy.supabase.co/functions/v1/lead-alert',
+      url := 'https://REPLACE-production-project.supabase.co/functions/v1/lead-alert',
       body := '{}'::jsonb,
       headers := jsonb_build_object('Content-Type', 'application/json', 'x-alert-token', private.alert_token()),
       timeout_milliseconds := 30000);

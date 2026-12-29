@@ -30,14 +30,16 @@ const listings = [listing('project', 'أعمالنا', 'Work', {type: 'projectGr
  */
 export function pages(cms, {shell, site, storage = '', settings = null, delivery = '', lists = false}) {
   const slash = path => path === '' ? '' : path + '/', absolute = path => site + slash(path).split('/').map(encodeURIComponent).join('/')
-  const inside = {project: cms.items.project || [], client: cms.items.client || [], page: (cms.items.page || []).map(({id, key, slug, title}) => ({id, key, slug, title}))}
+  const inside = {project: cms.items.project || [], client: cms.items.client || [], service: (cms.items.service || []).filter(s => s.image).map(({id, key, slug, title, image, depth}) => ({id, key, slug, title, image, depth})), page: (cms.items.page || []).map(({id, key, slug, title, blocks}) => ({id, key, slug, title, ...(key === 'home' ? {blocks: (blocks || []).filter(b => b.type === 'serviceList' && b.variant === 'film').map(({type, variant, props}) => ({type, variant, props: {items: props.items}}))} : {})}))}
+  // A page of your own (Our services, Work) takes the place of the automatic list; the old address leads there.
+  const own = kind => (cms.items.page || []).find(x => x.key === {project: 'work', service: 'services', article: 'insights'}[kind])
   const text = JSON.stringify(inside), used = Object.fromEntries(Object.entries(cms.media).filter(([id]) => text.includes(id)))
   /** Only what the page's scripts need: projects for the case dialog, and the files they use. */
   const data = json({items: inside, media: used, stamp: cms.stamp, settings, ...(delivery ? {delivery, server: true} : {})})
-  const all = [...['page', 'project', 'service', 'article'].flatMap(kind => (cms.items[kind] || []).map(item => [kind, item])), ...(lists ? listings.filter(x => cms.items[x.listing]?.length).map(x => ['page', x]) : [])]
+  const all = [...['page', 'project', 'service', 'article'].flatMap(kind => (cms.items[kind] || []).map(item => [kind, item])), ...(lists ? listings.filter(x => cms.items[x.listing]?.length && !own(x.listing)).map(x => ['page', x]) : [])]
   const view = (locale, root, home = false) => context(cms, {locale, root, home, storage, delivery})
 
-  const {enabled, opening} = readMotion(settings?.motion)
+  const {enabled, opening} = settings ? readMotion(settings.motion) : {}        // settings that cannot be read: no opening
   function fill(text, {root, attributes, tags, icon, header, main, footer, plain = false}) {
     const parts = {'@page@': attributes, '<!--meta-->': tags, '<!--theme-->': themeCss(cms.theme, cms.header), '<!--header-->': `\n${header}\n`, '<!--main-->': `\n${main}\n`, '<!--footer-->': `\n${footer}\n`, '<!--data-->': data, '<!--opening-->': enabled && opening && !plain ? renderOpening(cms.theme) : ''}
     // The shell's own files move with the folder; content already has the right paths.
@@ -53,7 +55,7 @@ export function pages(cms, {shell, site, storage = '', settings = null, delivery
     const image = m.image && cms.media[m.image], shared = image ? (image.source === 'static' ? site + image.path : delivery ? site + c.file(m.image).slice(1) : c.file(m.image)) : site + 'share.jpg'
     const canonical = m.canonical || absolute(path), company = {'@type': 'Organization', name: 'Miqnaas', url: site, logo: site + 'icon.png'}
     const about = {'@context': 'https://schema.org', '@type': {project: 'CreativeWork', article: 'Article', service: 'Service'}[kind] || 'WebPage', name: m.title, description: m.description || undefined, url: canonical, inLanguage: locale, ...(kind === 'project' || kind === 'article' ? {image: shared, publisher: company} : {}), ...(kind === 'article' ? {headline: m.title, author: company, dateModified: cms.times?.[item.id] || undefined} : {}), ...(kind === 'service' ? {provider: company} : {})}
-    const trail = home ? {'@context': 'https://schema.org', ...company} : {'@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [['Miqnaas', absolute(eng ? 'en' : '')], ...(lists && sections[kind] ? [[c.t(listings.find(x => x.listing === kind).title), absolute((eng ? 'en/' : '') + sections[kind])]] : []), [m.title, canonical]].map(([name, at], i) => ({'@type': 'ListItem', position: i + 1, name, item: at}))}
+    const trail = home ? {'@context': 'https://schema.org', ...company} : {'@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [['Miqnaas', absolute(eng ? 'en' : '')], ...(sections[kind] && (own(kind) || lists) ? [[c.t((own(kind) || listings.find(x => x.listing === kind)).title), absolute(own(kind) ? folder('page', own(kind), locale) : (eng ? 'en/' : '') + sections[kind])]] : []), [m.title, canonical]].map(([name, at], i) => ({'@type': 'ListItem', position: i + 1, name, item: at}))}
     const tags = preview ? html`<title>${m.title}</title>
 <meta name="robots" content="noindex,nofollow">` : html`<title>${m.title}</title>
 ${m.description && html`<meta name="description" content="${m.description}">
@@ -94,6 +96,7 @@ ${m.description && html`<meta name="description" content="${m.description}">
     const exact = all.find(([kind, item]) => folder(kind, item, locale) === want)
     if (exact) return path === '/' + slash(want) ? {kind: exact[0], item: exact[1], locale} : {move: '/' + slash(want)}
     const rest = locale === 'en' ? parts.slice(1) : parts, kind = rest.length === 2 ? Object.keys(sections).find(k => sections[k] === rest[0]) : rest.length === 1 ? 'page' : null, name = rest.at(-1)
+    const list = rest.length === 1 && Object.keys(sections).find(k => sections[k] === rest[0]); if (list && own(list)) return {move: '/' + slash(folder('page', own(list), locale))}
     const near = kind && all.find(([k, x]) => k === kind && [x.key, x.slug?.ar, x.slug?.en].includes(name))
     return near ? {move: '/' + slash(folder(near[0], near[1], locale))} : null
   }
