@@ -30,7 +30,7 @@ Free Supabase projects are paused after about a week without activity and have n
 | The opening could play when settings were unreadable | It stays off |
 | `main` still built GitHub Pages twice a day from a database that is gone | By hand only |
 
-Pull requests: #3 and #5 are merged. #4 is included here. #6 (`staging` to `main`) has nothing this branch lacks and can be closed.
+Pull requests: #3 and #5 are merged. #4 is included here. #6 is closed. #4 can be closed once this branch is merged.
 
 ## Tested
 | Area | Result | Where |
@@ -45,7 +45,7 @@ Pull requests: #3 and #5 are merged. #4 is included here. #6 (`staging` to `main
 | WebKit | 3D, fonts, security headers, studio login page fine | WebKitGTK 2.52, not Safari itself |
 | Approved design with the same content | 54 pictures, none different | GitHub |
 | Backup, restore, compare | passed | PostgreSQL, not Supabase |
-| Break-in attempts without signing in: 22 | all refused | the real staging project |
+| Break-in attempts without signing in: 26 | all refused | the real staging project |
 | Known weaknesses in packages | 0 | npm audit |
 | Preview: no page, file or studio without the password | passed | Cloudflare's runtime |
 
