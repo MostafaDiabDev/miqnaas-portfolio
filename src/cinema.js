@@ -73,7 +73,8 @@ export function cinema({tiles: landing, openProject, quality: wanted = 'auto'}) 
     breath = near(breath, idle ? 1 : 0, 1 - exp(-dt / 700), .002)
     time += dt / 1000
 
-    if (gpu && arrived >= 0) {
+    // The greeting sweep of light waits until the opening has handed over to this wing.
+    if (gpu && arrived >= 0 && !document.documentElement.classList.contains('curtain-on')) {
       arrived += dt / 2600
       const s = min(1, arrived)
       flourish = Math.sin(Math.PI * ease(0, 1, s)) * (1 - ease(0, .12, p)); sweep = (2.4 * s - 1.2) * flourish

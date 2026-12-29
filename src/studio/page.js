@@ -1,7 +1,8 @@
 // A whole public page: head, search data and body. Used by the build and by the server, so both
 // give exactly the same page. No file or network access here.
 import {en} from '../en.js'
-import {context, html, meta, renderFooter, renderHeader, renderMain, themeCss} from './render.js'
+import {readMotion} from './config.js'
+import {context, html, meta, renderFooter, renderHeader, renderMain, renderOpening, themeCss} from './render.js'
 
 const arabic = /[\u0600-\u06ff]/, sections = {project: 'projects', service: 'services', article: 'insights'}, json = v => JSON.stringify(v).replace(/</g, '\\u003c')
 /** The page shell in both languages. Fails when a text has no English. */
@@ -36,8 +37,9 @@ export function pages(cms, {shell, site, storage = '', settings = null, delivery
   const all = [...['page', 'project', 'service', 'article'].flatMap(kind => (cms.items[kind] || []).map(item => [kind, item])), ...(lists ? listings.filter(x => cms.items[x.listing]?.length).map(x => ['page', x]) : [])]
   const view = (locale, root, home = false) => context(cms, {locale, root, home, storage, delivery})
 
-  function fill(text, {root, attributes, tags, icon, header, main, footer}) {
-    const parts = {'@page@': attributes, '<!--meta-->': tags, '<!--theme-->': themeCss(cms.theme, cms.header), '<!--header-->': `\n${header}\n`, '<!--main-->': `\n${main}\n`, '<!--footer-->': `\n${footer}\n`, '<!--data-->': data}
+  const {enabled, opening} = readMotion(settings?.motion)
+  function fill(text, {root, attributes, tags, icon, header, main, footer, plain = false}) {
+    const parts = {'@page@': attributes, '<!--meta-->': tags, '<!--theme-->': themeCss(cms.theme, cms.header), '<!--header-->': `\n${header}\n`, '<!--main-->': `\n${main}\n`, '<!--footer-->': `\n${footer}\n`, '<!--data-->': data, '<!--opening-->': enabled && opening && !plain ? renderOpening(cms.theme) : ''}
     // The shell's own files move with the folder; content already has the right paths.
     text = text.replace(/((?:src|href)=")(?!https?:|#|\.)([^"<]+)"/g, `$1${root}$2"`)
     if (icon) text = text.replace(/<link rel="icon"[^>]*>/, `<link rel="icon" href="${icon}">`)
@@ -73,13 +75,13 @@ ${m.description && html`<meta name="description" content="${m.description}">
 <link rel="alternate" hreflang="${other}" href="${absolute(there)}">
 <link rel="alternate" hreflang="x-default" href="${absolute(folder(kind, item, 'ar'))}">`
     const icon = cms.theme.favicon && cms.media[cms.theme.favicon] ? c.file(cms.theme.favicon) : ''
-    return [path, fill(shell[locale], {root, attributes: ` data-root="${root}" data-kind="${kind}" data-key="${item.key}"${preview ? ' data-preview="1"' : ''}`, tags: `${tags}${preview ? '' : `\n<script type="application/ld+json">${json(about)}</script>\n<script type="application/ld+json">${json(trail)}</script>`}`, icon,
+    return [path, fill(shell[locale], {root, plain: preview, attributes: ` data-root="${root}" data-kind="${kind}" data-key="${item.key}"${preview ? ' data-preview="1"' : ''}`, tags: `${tags}${preview ? '' : `\n<script type="application/ld+json">${json(about)}</script>\n<script type="application/ld+json">${json(trail)}</script>`}`, icon,
       header: renderHeader(cms.header, cms.theme, c, {href: preview ? '#' : root + slash(there) || './'}), main: renderMain(kind, item, c), footer: renderFooter(cms.footer, cms.theme, c)}), m.noindex]
   }
   /** Same words and layout as the page visitors already know for a missing address. */
   function missing(locale, root) {
     const c = view(locale, root)
-    return fill(shell[locale], {root, attributes: ` data-root="${root}" data-missing="1"`, tags: `<title>Miqnaas</title>\n<meta name="robots" content="noindex">`, header: renderHeader(cms.header, cms.theme, c, {href: root + (locale === 'ar' ? 'en/' : '') || './'}), main: html`<article class="reading"><h1>${c.ui('الصفحة غير موجودة')}</h1><a class="pill" href="${root || './'}">${c.ui('العودة للموقع')}</a></article>`, footer: renderFooter(cms.footer, cms.theme, c)})
+    return fill(shell[locale], {root, plain: true, attributes: ` data-root="${root}" data-missing="1"`, tags: `<title>Miqnaas</title>\n<meta name="robots" content="noindex">`, header: renderHeader(cms.header, cms.theme, c, {href: root + (locale === 'ar' ? 'en/' : '') || './'}), main: html`<article class="reading"><h1>${c.ui('الصفحة غير موجودة')}</h1><a class="pill" href="${root || './'}">${c.ui('العودة للموقع')}</a></article>`, footer: renderFooter(cms.footer, cms.theme, c)})
   }
   function sitemap() {
     const out = []

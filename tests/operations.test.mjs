@@ -23,7 +23,7 @@ test('a failed call says why', async () => {
 test('stored settings are never trusted', () => {
   assert.deepEqual(readForm(null), formDefaults); assert.deepEqual(readForm({goals: 'x', company: 'evil', budgets: [{ar: ''}]}).goals, formDefaults.goals)
   assert.deepEqual(readForm(null, {ar: ['قديم'], en: []}).budgets, [{ar: 'قديم', en: 'قديم'}], 'ranges saved in the first dashboard still work')
-  assert.deepEqual(readMotion({reveal: 99999, quality: '<x>', wing: false}), {enabled: true, wing: false, scenes: true, hover: true, intensity: 'full', reveal: 1400, quality: 'auto'})
+  assert.deepEqual(readMotion({reveal: 99999, quality: '<x>', wing: false}), {enabled: true, opening: true, wing: false, scenes: true, hover: true, intensity: 'full', reveal: 1400, quality: 'auto'})
 })
 test('the browser fetches content only when something newer is published', async () => {
   const {published} = await import('../src/cms.js'), asked = [], real = globalThis.fetch, rows = [{item_id: '1', kind: 'page', key: 'home', sort: 0, featured_rank: null, published_at: '2026-12-23T10:00:00+00:00', data: {title: {ar: 'x'}}}]

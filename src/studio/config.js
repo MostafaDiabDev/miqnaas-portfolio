@@ -2,9 +2,9 @@
 const pick = (v, list, other) => list.includes(v) ? v : other
 const num = (v, min, max, other) => Number.isFinite(v) ? Math.min(max, Math.max(min, v)) : other
 
-export const motionDefaults = {enabled: true, wing: true, scenes: true, intensity: 'full', reveal: 800, hover: true, quality: 'auto'}
+export const motionDefaults = {enabled: true, opening: true, wing: true, scenes: true, intensity: 'full', reveal: 800, hover: true, quality: 'auto'}
 export const readMotion = v => ({
-  enabled: v?.enabled !== false, wing: v?.wing !== false, scenes: v?.scenes !== false, hover: v?.hover !== false,
+  enabled: v?.enabled !== false, opening: v?.opening !== false, wing: v?.wing !== false, scenes: v?.scenes !== false, hover: v?.hover !== false,
   intensity: pick(v?.intensity, ['full', 'calm'], 'full'), reveal: num(v?.reveal, 300, 1400, 800), quality: pick(v?.quality, ['auto', 'high', 'light'], 'auto'),
 })
 
