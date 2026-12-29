@@ -6,12 +6,15 @@
 import {build} from 'esbuild'
 import {cp, mkdir, readFile, readdir, rm, writeFile} from 'node:fs/promises'
 import {gzipSync} from 'node:zlib'
-import {rows as seed} from '../content/seed.mjs'
+import {pathToFileURL} from 'node:url'
+import {resolve} from 'node:path'
 import * as config from '../src/config.js'
 import {en} from '../src/en.js'
 import {pages, shells} from '../src/studio/page.js'
 import {context, renderFooter, renderHeader, siteFrom} from '../src/studio/render.js'
 
+// SEED: another content file, used by the tests that compare the design with its approved demo content.
+const {rows: seed} = await import(process.env.SEED ? pathToFileURL(resolve(process.env.SEED)) : '../content/seed.mjs')
 const server = process.env.TARGET === 'server'
 if (process.env.ENVIRONMENT) {
   const all = JSON.parse((await readFile('wrangler.jsonc', 'utf8')).replace(/^\s*\/\/.*$/gm, '')), vars = (all.env[process.env.ENVIRONMENT] || all).vars

@@ -5,7 +5,7 @@ import {handler} from './api.js'
 // Where the studio of each project runs. Only these websites may call from a browser. Not secret.
 // STUDIO_ORIGINS, if set, wins: addresses separated by commas.
 const studios: Record<string, string> = {
-  'https://koahkmqszjrppmledqxy.supabase.co': 'https://mostafadiabdev.github.io',
+  'https://REPLACE-production-project.supabase.co': 'https://REPLACE-domain,https://miqnaas-preview.mostafadiab0606.workers.dev',
   'https://odneufpnalmvaboyisrd.supabase.co': 'https://miqnaas-staging.mostafadiab0606.workers.dev',
 }
 const url = Deno.env.get('SUPABASE_URL')!, read = (name: string, old: string) => JSON.parse(Deno.env.get(name) || '{}').default || Deno.env.get(old)!

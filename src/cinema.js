@@ -5,7 +5,7 @@ const {min, max, abs, exp} = Math
 const ease = (a, b, t) => { const f = max(0, min(1, (t - a) / (b - a))); return f * f * (3 - 2 * f) }
 const near = (value, goal, speed, snap) => { const next = value + speed * (goal - value); return abs(next - goal) < snap ? goal : next }
 
-/** tiles: exactly three {key, title, image}. They are found by key, so order and content can change freely. */
+/** tiles: exactly three {key, title, image} or {title, image, open}. Projects are found by key, so order and content can change freely. */
 export function cinema({tiles: landing, openProject, quality: wanted = 'auto'}) {
   const hero = document.querySelector('.hero'), stage = hero.querySelector('#stage'), copy = hero.querySelector('.copy')
   const poster = stage.querySelector('.wing-poster')
@@ -18,7 +18,7 @@ export function cinema({tiles: landing, openProject, quality: wanted = 'auto'}) 
     const image = Object.assign(new Image(), {alt: '', decoding: 'async', src: landing[i].image}), title = document.createElement('span')
     title.dir = 'auto'; title.textContent = landing[i].title
     button.append(image, title)
-    button.onclick = () => openProject(landing[i].key)
+    button.onclick = () => landing[i].open ? landing[i].open() : openProject(landing[i].key)
     gallery.append(button)
   }
 

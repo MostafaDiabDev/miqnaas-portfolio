@@ -2,8 +2,8 @@
 import assert from 'node:assert/strict'
 import {execFileSync} from 'node:child_process'
 import {describe, test} from 'node:test'
-import {items, rows} from '../content/seed.mjs'
-import {en} from '../src/en.js'
+import {items, rows} from './fixtures/demo.mjs'
+import {en} from './fixtures/demo-en.js'
 import {context, meta, renderBlock, renderBlocks, renderCase, renderFooter, renderHeader, renderMain, rich, siteFrom, themeCss} from '../src/studio/render.js'
 import {blocks, newBlock, safeLink, slugify, validate} from '../src/studio/schema.js'
 

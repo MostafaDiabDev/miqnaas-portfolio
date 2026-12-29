@@ -17,7 +17,7 @@ describe('migration', () => {
     const t = await database({seed: false, platform: false, before: async db => {
       await db.exec(`select public.send_enquiry('سارة', 'sara@x.co', 'هدف', 'نص', '{"budget":"10"}'); update public.messages set status = 'archived'; update public.site_settings set sound_enabled = false, sound_volume = 35`)
     }})
-    await t.db.exec(await t.sql('4-studio.sql')); await t.db.exec(await t.sql('7-platform.sql'))
+    await t.db.exec(await t.sql('4-studio.sql')); await t.db.exec(await t.sql('7-platform.sql')); await t.db.exec(await t.sql('8-handover.sql'))
     // The older file would bring back older rules, so it must not run after the newer one. All of it is refused.
     await assert.rejects(t.db.exec('begin;' + await t.sql('4-studio.sql') + 'commit;'), code('42P13')); await t.db.exec('rollback'); assert.match((await t.db.query(`select prosrc from pg_proc where proname = 'can'`)).rows[0].prosrc, /scope_allows/)
     const [m] = (await t.db.query('select * from messages')).rows, [x] = (await t.db.query('select * from site_settings')).rows
